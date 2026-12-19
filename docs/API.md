@@ -1,6 +1,6 @@
 # Module API
 
-Internal module contracts for agent-readiness-kit. The published npm package exposes the `ark` CLI binary; these functions are the primary programmatic entry points when importing from source or tests.
+Internal module contracts for agent-readiness-kit. The package exposes the `ark` CLI binary and a library entry point (`src/index.ts`); the functions below are the main programmatic entry points.
 
 ## Audit
 

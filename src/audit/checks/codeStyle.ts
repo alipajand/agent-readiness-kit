@@ -228,6 +228,18 @@ async function evaluateLinter(
     if (/\bruff check\b|\bflake8\b|\bpylint\b/.test(automation)) {
       return pass('Python linter runs in a task, hook, or CI');
     }
+    // The `ruff` or `ruff-check` hook from astral-sh/ruff-pre-commit (not
+    // `ruff-format`, the formatter). Only pre-commit config counts: a workflow
+    // step can also have `id: ruff`.
+    for (const rel of ['.pre-commit-config.yaml', '.pre-commit-config.yml']) {
+      const content = await readRoot(repoPath, rel);
+      if (
+        content &&
+        /^\s*-?\s*id:\s*["']?ruff(?:-check)?["']?\s*(?:#.*)?$/m.test(content)
+      ) {
+        return pass('Python linter runs in a task, hook, or CI');
+      }
+    }
     return missing;
   }
   if (id === 'go') {

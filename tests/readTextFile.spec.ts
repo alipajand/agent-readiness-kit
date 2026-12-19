@@ -48,4 +48,13 @@ describe('escapeMarkdown', () => {
     expect(escapeMarkdown('a\\|b')).toBe('a\\\\\\|b');
     expect(escapeMarkdown('<x>&y')).toBe('&lt;x&gt;&amp;y');
   });
+
+  it('escapes brackets so a file name cannot render as a link', () => {
+    expect(escapeMarkdown('[Click here](http:evil)/.nvmrc')).toBe(
+      '\\[Click here\\](http:evil)/.nvmrc',
+    );
+    expect(escapeMarkdown('apps/`[client]`/x')).toBe(
+      'apps/\\`\\[client\\]\\`/x',
+    );
+  });
 });

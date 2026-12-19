@@ -87,7 +87,7 @@ earns for its own file.
 | Signal (category, points)            | Node.js                                                                                            | Python                                                                                                                        | Go                                                                                     | Rust                                                                                      |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | Lockfile (`dependencies`, 3)         | `pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `bun.lock`, `bun.lockb`, `npm-shrinkwrap.json` | `uv.lock`, `poetry.lock`, `Pipfile.lock`, `pdm.lock`, `pylock.toml`, or a `requirements*.txt` where every requirement is `==` | `go.sum`, or every `go.mod` declares no `require` (Go creates no `go.sum` then)        | `Cargo.lock`                                                                              |
-| Version pin (`dependencies`, 2)      | `.nvmrc`, `.node-version`, `nodejs` in `.tool-versions`, or `engines` in `package.json`            | `.python-version`, `python` in `.tool-versions`, `requires-python` (pyproject) or `python_version` (Pipfile)                  | `go` or `toolchain` directive in `go.mod`, `.go-version`, `golang` in `.tool-versions` | `rust-toolchain(.toml)`, `rust-version` in `Cargo.toml`, `rust` in `.tool-versions`       |
+| Version pin (`dependencies`, 2)      | `.nvmrc`, `.node-version`, `nodejs` or `node` in `.tool-versions`, or `engines` in `package.json`  | `.python-version`, `python` in `.tool-versions`, `requires-python` (pyproject) or `python_version` (Pipfile)                  | `go` or `toolchain` directive in `go.mod`, `.go-version`, `golang` in `.tool-versions` | `rust-toolchain(.toml)`, `rust-version` in `Cargo.toml`, `rust` in `.tool-versions`       |
 | Test runner (`testing`, 4)           | vitest, jest, playwright, or cypress config                                                        | `pytest.ini`, `conftest.py`, `[tool.pytest.ini_options]`, `setup.cfg [tool:pytest]`, `tox.ini`, `noxfile.py`                  | built-in `go test`, when `*_test.go` files exist                                       | built-in `cargo test`, when Rust tests exist                                              |
 | Linter (`code-style`, 3)             | ESLint config                                                                                      | ruff, flake8, or pylint config, or `ruff check` / `flake8` / `pylint` in a task, hook, or CI                                  | `.golangci.*`, or `golangci-lint` / `go vet` / `staticcheck` in a task, hook, or CI    | `clippy.toml`, `[lints.clippy]` in `Cargo.toml`, or `cargo clippy` in a task, hook, or CI |
 | Formatter (`code-style`, 3)          | Prettier config                                                                                    | `[tool.black]`, `[tool.ruff.format]`, ruff `[format]`, or `ruff format` / `black` in a task, hook, or CI                      | `gofmt`, `go fmt`, `gofumpt`, or `goimports` in a task, hook, CI, or golangci config   | `rustfmt.toml`, or `cargo fmt` in a task, hook, or CI                                     |
@@ -102,12 +102,19 @@ findings, and the Node.js `.gitignore` entries are expected, as before.
 
 ### Where scoring did not change
 
-- Node.js-only repositories keep the same root-level evidence, points, and messages. The few
+- Node.js-only repositories keep the same root-level evidence and points, with these
   differences, all from evidence the audit used to miss or miscount:
   - ESLint and Prettier configs, lockfiles, and `.nvmrc` / `.node-version` in nested packages
     (up to four levels) count when the root has none.
   - pre-commit, lefthook, and `.githooks/` count as git hooks, like Husky.
-  - `.tool-versions` counts as a Node.js pin only when it lists `nodejs`.
+  - `.tool-versions` counts as a Node.js pin only when it lists `nodejs` or `node`.
+  - A `Makefile`, `justfile`, or `Taskfile` with test, lint, or build targets counts as
+    commands, so a repository whose commands live there scores the workflow and testing points
+    it used to miss, and the finding says "Commands present" with the file it read.
+  - The testing finding names the languages its test files are in.
+  - Fixed root file names such as `README.md`, `package.json`, and `.gitignore` match their exact
+    case on every platform. On macOS and Windows a `Readme.md` used to count as `README.md`; it
+    now does not, the same as on Linux.
   - Test files under `fixtures/`, `vendor/`, `build/`, `coverage/`, and similar directories are
     no longer counted (from the #27 fix).
 - Agent instructions, architecture docs, safety, navigability, prompt assets, documentation,
@@ -119,7 +126,7 @@ findings, and the Node.js `.gitignore` entries are expected, as before.
 Scores from earlier versions are directly comparable for Node.js-only repositories. Repositories
 with Python, Go, or Rust usually score higher than before, because the audit now sees files it used
 to ignore. Polyglot repositories with a root `package.json` may score lower, because their other
-stacks are now checked too. Score history (`.ark/history.json`) and `ark diff` keep working, but a
+stacks are now checked too. Score history (`.ark-history.json`) and `ark diff` keep working, but a
 change in score across this upgrade can come from the scoring change, not from the repository.
 
 ---
