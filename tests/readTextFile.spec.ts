@@ -53,5 +53,8 @@ describe('escapeMarkdown', () => {
     expect(escapeMarkdown('[Click here](http:evil)/.nvmrc')).toBe(
       '\\[Click here\\](http:evil)/.nvmrc',
     );
+    expect(escapeMarkdown('apps/`[client]`/x')).toBe(
+      'apps/\\`\\[client\\]\\`/x',
+    );
   });
 });

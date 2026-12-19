@@ -250,8 +250,8 @@ describe('task runner parsers', () => {
           'def tests(session):',
           '    session.run("pytest")',
           '',
-          '@nox.session',
-          '@nox.parametrize("x", [1, 2])',
+          '@nox.session  # (not a call',
+          '@nox.parametrize("x", ["(", 2])',
           'def lint(session, x):',
           '    pass',
         ].join('\n'),
@@ -530,6 +530,19 @@ describe('untrusted project files', () => {
     );
     const result = await checkCodeStyle(repoPath);
     expect(result.findings.map((f) => f.message)).toContain(
+      'Python linter runs in a task, hook, or CI',
+    );
+  });
+
+  it('does not count a workflow step with id: ruff as a Python linter', async () => {
+    await put(repoPath, 'pyproject.toml', '[project]\nname = "x"\n');
+    await put(
+      repoPath,
+      '.github/workflows/ci.yml',
+      'jobs:\n  a:\n    steps:\n      - id: ruff\n        run: echo hello\n',
+    );
+    const result = await checkCodeStyle(repoPath);
+    expect(result.findings.map((f) => f.message)).not.toContain(
       'Python linter runs in a task, hook, or CI',
     );
   });

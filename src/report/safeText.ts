@@ -48,8 +48,9 @@ export function escapeMarkdown(value: string): string {
       .replace(/>/g, '&gt;')
       .replace(/\|/g, '\\|')
       // Brackets would let a file name such as `[Click here](http:evil)` render
-      // as a link in the report.
-      .replace(/[[\]]/g, '\\$&')
+      // as a link, and a backtick would open a code span in which the other
+      // escapes show as literal backslashes.
+      .replace(/[[\]`]/g, '\\$&')
   );
 }
 

@@ -28,12 +28,21 @@ const tarballArg = args.includes('--tarball')
 const isWindows = process.platform === 'win32';
 const failures = [];
 
+// npm and pnpm are .cmd shims on Windows, which Node only starts through a shell. The shell
+// joins arguments with spaces, so each one is quoted there. Node itself runs without a shell.
+function quoteForCmd(arg) {
+  return /[\s"&|<>^()%!]/.test(arg) ? `"${arg.replace(/"/g, '""')}"` : arg;
+}
+
 function run(cmd, cmdArgs, cwd) {
-  const result = spawnSync(cmd, cmdArgs, {
-    cwd,
-    encoding: 'utf8',
-    shell: isWindows,
-  });
+  const shell = isWindows && cmd !== process.execPath;
+  const result = shell
+    ? spawnSync([cmd, ...cmdArgs].map(quoteForCmd).join(' '), {
+        cwd,
+        encoding: 'utf8',
+        shell: true,
+      })
+    : spawnSync(cmd, cmdArgs, { cwd, encoding: 'utf8' });
   if (result.error) throw result.error;
   return result;
 }
@@ -48,7 +57,12 @@ function check(ok, message) {
 }
 
 function hasCommand(name) {
-  return run(name, ['--version'], root).status === 0;
+  try {
+    return run(name, ['--version'], root).status === 0;
+  } catch (err) {
+    if (err.code === 'ENOENT') return false;
+    throw err;
+  }
 }
 
 const work = mkdtempSync(join(tmpdir(), 'smoke-pack-'));

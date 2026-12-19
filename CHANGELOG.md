@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Git hygiene counts pre-commit, lefthook, and `.githooks/` as git hooks, gitlint, cocogitto, and commitizen as commit linting, and GoReleaser, release-please, and cargo-release as release automation. `.gitignore` entries expected for Python, Go, and Rust replace the Node.js ones in those repositories.
 - `.tool-versions` counts as a Node.js version pin only when it lists `nodejs` or `node`.
 - Architecture gives the 2 workspace points for `go.work`, a Cargo `[workspace]`, and `[tool.uv.workspace]` as well as pnpm and npm workspaces.
-- Fixed root file names (`README.md`, `package.json`, `.gitignore`, `AGENTS.md`, and others) are matched with their exact case on every platform. On macOS and Windows a file such as `Readme.md` used to count as `README.md`; it no longer does, which is what Linux always reported.
+- Fixed root file names (`README.md`, `package.json`, `.gitignore`, and others) are matched with their exact case on every platform. On macOS and Windows a file such as `Readme.md` used to count as `README.md`; it no longer does, which is what Linux always reported.
 
 ### Added
 

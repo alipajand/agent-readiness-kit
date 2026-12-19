@@ -144,8 +144,14 @@ export function noxSessions(content: string): string[] {
   // Open brackets of a decorator that spans lines, as Black formats a long
   // `@nox.session(\n    python=[...],\n)`.
   let depth = 0;
-  const brackets = (line: string) =>
-    (line.match(/[([{]/g)?.length ?? 0) - (line.match(/[)\]}]/g)?.length ?? 0);
+  const brackets = (line: string) => {
+    const code = line
+      .replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, '')
+      .replace(/#.*$/, '');
+    return (
+      (code.match(/[([{]/g)?.length ?? 0) - (code.match(/[)\]}]/g)?.length ?? 0)
+    );
+  };
   for (const raw of content.split(/\r?\n/)) {
     const line = raw.trim();
     if (pending && depth > 0) {
