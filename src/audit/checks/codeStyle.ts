@@ -78,14 +78,14 @@ export async function checkCodeStyle(
 
   const ecosystems = detected ?? (await detectEcosystems(repoPath));
   const automation = await readAutomationText(repoPath);
-  const pyTables = await pyprojectTables(repoPath);
+  const pyDirs = await pythonConfigDirs(repoPath, ecosystems);
 
   const linters = await scoreEcosystemSignal(
     ecosystems,
     LINTER_POINTS,
-    (id) => evaluateLinter(repoPath, id, automation, pyTables),
+    (id) => evaluateLinter(repoPath, id, automation, pyDirs),
     () =>
-      anyEcosystem((id) => evaluateLinter(repoPath, id, automation, pyTables)),
+      anyEcosystem((id) => evaluateLinter(repoPath, id, automation, pyDirs)),
   );
   score += linters.points;
   pushResults(findings, linters.results, 'linter');
@@ -93,11 +93,9 @@ export async function checkCodeStyle(
   const formatters = await scoreEcosystemSignal(
     ecosystems,
     FORMATTER_POINTS,
-    (id) => evaluateFormatter(repoPath, id, automation, pyTables),
+    (id) => evaluateFormatter(repoPath, id, automation, pyDirs),
     () =>
-      anyEcosystem((id) =>
-        evaluateFormatter(repoPath, id, automation, pyTables),
-      ),
+      anyEcosystem((id) => evaluateFormatter(repoPath, id, automation, pyDirs)),
   );
   score += formatters.points;
   pushResults(findings, formatters.results, 'formatter');
@@ -161,11 +159,40 @@ export async function checkCodeStyle(
   };
 }
 
-type PyTables = Map<string, string[]> | null;
+/** A directory that can hold Python tool config, with its pyproject.toml. */
+type PyDir = {
+  dir: string;
+  pyproject: { rel: string; tables: Map<string, string[]> } | null;
+};
 
-async function pyprojectTables(repoPath: string): Promise<PyTables> {
-  const content = await readRoot(repoPath, 'pyproject.toml');
-  return content === null ? null : tomlTables(content);
+/**
+ * The repository root, then the directory of each Python manifest that
+ * detection found (such as `apps/worker/pyproject.toml`), so tool config in a
+ * nested Python project counts.
+ */
+async function pythonConfigDirs(
+  repoPath: string,
+  ecosystems: DetectedEcosystems,
+): Promise<PyDir[]> {
+  const dirs = ['.'];
+  for (const manifest of ecosystems.manifests.python ?? []) {
+    const dir = path.posix.dirname(manifest);
+    if (!dirs.includes(dir)) dirs.push(dir);
+  }
+  const result: PyDir[] = [];
+  for (const dir of dirs) {
+    const rel = inDir(dir, 'pyproject.toml');
+    const content = await readRoot(repoPath, rel);
+    result.push({
+      dir,
+      pyproject: content === null ? null : { rel, tables: tomlTables(content) },
+    });
+  }
+  return result;
+}
+
+function inDir(dir: string, name: string): string {
+  return dir === '.' ? name : `${dir}/${name}`;
 }
 
 /** Root config first (as before), then configs in nested packages. */
@@ -187,7 +214,7 @@ async function evaluateLinter(
   repoPath: string,
   id: EcosystemId,
   automation: string,
-  pyTables: PyTables,
+  pyDirs: PyDir[],
 ): Promise<SignalEvaluation> {
   const pass = (message: string, file?: string): SignalEvaluation => ({
     satisfied: true,
@@ -209,12 +236,13 @@ async function evaluateLinter(
       'pylintrc',
     ]);
     if (file) return pass(`Python linter config found: ${file}`, file);
-    if (pyTables) {
+    for (const { pyproject } of pyDirs) {
+      if (!pyproject) continue;
       for (const table of ['tool.ruff', 'tool.pylint', 'tool.flake8']) {
-        if (hasTomlTable(pyTables, table)) {
+        if (hasTomlTable(pyproject.tables, table)) {
           return pass(
-            `Python linter config found: pyproject.toml [${table}]`,
-            'pyproject.toml',
+            `Python linter config found: ${pyproject.rel} [${table}]`,
+            pyproject.rel,
           );
         }
       }
@@ -275,7 +303,7 @@ async function evaluateFormatter(
   repoPath: string,
   id: EcosystemId,
   automation: string,
-  pyTables: PyTables,
+  pyDirs: PyDir[],
 ): Promise<SignalEvaluation> {
   const pass = (message: string, file?: string): SignalEvaluation => ({
     satisfied: true,
@@ -291,20 +319,25 @@ async function evaluateFormatter(
       : missing;
   }
   if (id === 'python') {
-    if (pyTables) {
-      for (const table of ['tool.black', 'tool.ruff.format']) {
-        if (hasTomlTable(pyTables, table)) {
-          return pass(
-            `Python formatter config found: pyproject.toml [${table}]`,
-            'pyproject.toml',
-          );
+    // Ruff config (`[tool.ruff]`, ruff.toml) also configures `ruff format`.
+    for (const { dir, pyproject } of pyDirs) {
+      if (pyproject) {
+        for (const table of ['tool.black', 'tool.ruff.format', 'tool.ruff']) {
+          if (hasTomlTable(pyproject.tables, table)) {
+            return pass(
+              `Python formatter config found: ${pyproject.rel} [${table}]`,
+              pyproject.rel,
+            );
+          }
         }
       }
-    }
-    for (const rel of ['ruff.toml', '.ruff.toml']) {
-      const content = await readRoot(repoPath, rel);
-      if (content && hasTomlTable(tomlTables(content), 'format')) {
-        return pass(`Python formatter config found: ${rel} [format]`, rel);
+      for (const name of ['ruff.toml', '.ruff.toml']) {
+        const rel = inDir(dir, name);
+        const content = await readRoot(repoPath, rel);
+        if (content === null) continue;
+        return hasTomlTable(tomlTables(content), 'format')
+          ? pass(`Python formatter config found: ${rel} [format]`, rel)
+          : pass(`Python formatter config found: ${rel}`, rel);
       }
     }
     if (
