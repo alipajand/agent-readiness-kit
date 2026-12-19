@@ -2,6 +2,7 @@ import pc from 'picocolors';
 import type { AuditResult } from '../types.js';
 import { toSafeText } from './safeText.js';
 import { describeEcosystems } from '../audit/ecosystems.js';
+import { categoriesWithGaps } from '../audit/scoring.js';
 
 export function formatTerminalReport(
   result: AuditResult,
@@ -26,6 +27,7 @@ export function formatTerminalReport(
       `Agent Readiness Score: ${pc.cyan(String(result.score))} / 100${deltaStr}`,
     ),
   );
+  for (const line of pointsSummary(result)) lines.push(pc.dim(line));
   if (result.ecosystems) {
     lines.push(
       pc.dim(
@@ -100,4 +102,26 @@ export function formatTerminalReport(
   }
 
   return lines.join('\n');
+}
+
+/**
+ * Lines under the headline score: the uncapped point total, and when the
+ * capped score is 100 the categories that still have gaps (#61).
+ */
+export function pointsSummary(result: AuditResult): string[] {
+  if (result.points === undefined || result.maxPoints === undefined) return [];
+  const lines = [
+    `Points: ${result.points} / ${result.maxPoints} (the score is this total capped at 100)`,
+  ];
+  if (result.score === 100) {
+    const gaps = categoriesWithGaps(result.categories);
+    if (gaps.length > 0) {
+      lines.push(
+        `Below maximum: ${gaps
+          .map((c) => `${toSafeText(c.label)} ${c.score}/${c.maxScore}`)
+          .join(', ')}`,
+      );
+    }
+  }
+  return lines;
 }

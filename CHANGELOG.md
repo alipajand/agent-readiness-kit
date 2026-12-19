@@ -7,9 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `points` and `maxPoints` in the audit result, JSON output, and SARIF run properties: the uncapped sum of category scores and the sum of category maxima (150). `score` is unchanged and still capped at 100, so `--min-score`, score history, `ark diff`, the badge, and the GitHub Action's baseline comparison behave as before. Terminal, Markdown, and HTML reports show `Points: N / 150`, and when the score is 100 they list the categories still below their maximum, so a repository with real gaps no longer looks identical to one without (#61). Results from older versions have no `points` field.
+
+### Changed
+
+- Architecture, navigability, and documentation recognise common repository layouts instead of only this repository's own (#62). Scores go up for repositories that already had these files. No signal was removed, but empty or blank architecture docs, `docs/` pages, and decision-record files no longer count (an empty `docs/adr` or `docs/decisions` folder still does). README, changelog (including `CHANGES`, `HISTORY`, `NEWS`, and release notes), and CONTRIBUTING names are matched in any case on every platform, so `Readme.md` and `changelog.md` now count on Linux too; before, they counted for the architecture README and the changelog only on case-insensitive filesystems (macOS, Windows), and never for the documentation README.
+  - Architecture finds `ARCHITECTURE.md` at the root, `docs/**` files with "architecture" in the name or inside an `architecture/` folder, project layout guides (`docs/project-layout.md`), and decision records in `adr/`, `decisions/`, or `rfcs/` folders under `docs/`, `doc/`, `dev-docs/`, or the root, or `docs/**` decision logs named with the whole word `decisions`, `decision-record`, or `decision-log` (`06-decisions.md`, `design-decisions.md`; not `no-decisions.md`). Architecture docs and decision records count only when they have a non-blank line.
+  - The README can be `.github/README.md` or `docs/README.md` (what GitHub shows), the README of a project that lives in a single top-level folder when the root has no manifest (`frontend/README.md`), or `profile/README.md` in an organization `.github` repository with no code.
+  - Navigability gives 3 points for a recognised module layout and 1 more for a second one: Next.js App Router route folders, `packages/*`/`apps/*`/`modules/*` workspaces, Go `cmd/` with `internal/` or `pkg/`, Rust workspaces, and Python `src/<pkg>` or packages with subpackages. Before, a Next.js, Go, Rust, or Python project scored 0/10 with "no module layout detected".
+  - Documentation gives 2 points for three or more non-empty pages under `docs/` (not counting `docs/prompts/` or ark's own `agent-readiness-report.*`), and counts `CHANGES`, `HISTORY`, `NEWS`, release-note files, `docs/**` release notes, and per-package changelogs as a changelog.
+  - Fixture, example, dependency, and build directories are skipped for all of these.
+
 ### Fixed
 
 - On Windows, file paths in findings use `/` like on Linux and macOS (`.claude/commands/review.md`, not `.claude\commands\review.md`), so JSON, SARIF, Markdown, and HTML reports are the same on every platform. Navigability also counted `docs/ROUTES.md` or `docs/API.md` twice on Windows, once by name and once through the nested-docs glob, which raised its score there; it now counts them once, as Linux always did.
+- Workflow no longer counts type-generating `package.json` scripts such as `types:generate` as a typecheck script, which 1.1.1 did through the shared `types` alias (#66). Relative to 1.1.1, for `package.json` scripts:
+  - Kept: names `typecheck` and `type-check` and their prefixed forms (`typecheck:all`), and `tsc`.
+  - Added: `check:types`, `check-types`, and `types:check`; and any script not named for another role (dev, build, lint, test, format, clean) whose command:
+    - runs `tsc` or `vue-tsc` with `--noEmit`, or without it when the tsconfig it uses (`-p`/`--project`, the `-b`/`--build` target, or `tsconfig.json` beside the `package.json`) sets `compilerOptions.noEmit: true`, as Next.js's default tsconfig does, and never with `--emitDeclarationOnly`. The tsconfig is read as JSON with comments; one that does not parse is ignored and `extends` is not followed;
+    - runs `svelte-check`;
+    - runs `mypy`, `pyright`, `basedpyright`, or `pyre check` as its command, directly or through `uv run`, `poetry run`, `python -m`, or `npx`;
+    - or runs a script or task named `typecheck` or `type-check` through npm, pnpm, yarn, bun, npx, turbo, nx, or lerna (`turbo run typecheck`, `pnpm -r typecheck`, `npm run typecheck`, `yarn typecheck`).
+
+    So `"types": "tsc --noEmit"`, `"types": "tsc"` or `"tsc -b"` with a `noEmit` tsconfig, `"tsc:check": "tsc -p tsconfig.json"` with a `noEmit` tsconfig, `"pyright": "pyright"`, `"typecheck:py": "uv run mypy src"`, and `"types": "turbo run typecheck"` still count.
+
+  - Dropped: counting by name alone for names starting with `types`, `mypy`, `pyright`, or `tsc` (`types:generate`, `types:build`, `mypy-install`, `pyright:watch`, `tsc-alias`, `tsc:build`). These count only when their command type-checks as above, so a `mypy` script that runs `mypy` still counts and `"mypy-install": "pip install mypy"` does not.
+  - Makefile, justfile, and other task runner aliases are unchanged.
 
 ## [1.1.1] - 2026-12-19
 

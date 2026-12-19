@@ -2,6 +2,14 @@
 
 The audit produces a **100-point** score from thirteen categories. Each category has a fixed maximum; the total is the sum of all category scores, capped at 100.
 
+The category maxima add up to **150**, so a repository can reach 100 with gaps left in some
+categories. Supplemental categories are meant to compensate for core gaps, so the cap is
+intentional, but it hides how much is left. Every report therefore also shows the uncapped total:
+`points` (sum of category scores) and `maxPoints` (sum of category maxima, 150) in JSON and SARIF,
+a `Points: 128 / 150` line in terminal, Markdown, and HTML reports, and, when the score is 100, the
+categories still below their maximum. `score`, `--min-score`, `.ark-history.json`, `ark diff`, and
+the badge keep using the capped score.
+
 ## Category weights
 
 ### Core categories (original 7 — total max: 100)
@@ -172,10 +180,31 @@ count as Claude context but are not treated as a replacement for a root
 
 | Signal                                                                                 | Points |
 | -------------------------------------------------------------------------------------- | -----: |
-| `README.md` present                                                                    |      5 |
-| `docs/ARCHITECTURE.md` or ADR directory                                                |      7 |
+| README present (see below)                                                             |      5 |
+| Architecture doc or decision records (see below)                                       |      7 |
 | Monorepo `apps/` + `packages/` directories                                             |      3 |
 | Workspaces in `package.json`, `go.work`, Cargo `[workspace]`, or `[tool.uv.workspace]` |      2 |
+
+**README.** The root `README.md`, or the file GitHub shows in its place: `.github/README.md` or
+`docs/README.md`. When the root has no project manifest and the only manifests are in one
+top-level folder (for example `frontend/package.json`), that folder's `README.md` counts. In a repository with no detected
+ecosystem, `profile/README.md` counts, because an organization's `.github` repository shows it on
+the organization page. With several project folders and no root README, the README is still
+reported missing.
+
+**Architecture doc.** `ARCHITECTURE.md` at the root, any file under `docs/` with "architecture" in
+its name (`docs/plan/05-architecture.md`) or inside a `docs/**/architecture/` folder, and
+`docs/**` project layout or structure guides (`docs/project-layout.md`). **Decision records:**
+Markdown, MDX, or reStructuredText files in an `adr/`, `adrs/`, `decisions/`, `decision-records/`,
+or `rfcs/` folder under `docs/`, `doc/`, `dev-docs/`, or the root, or a `docs/**` decision log:
+a file whose name, after an optional number prefix and words such as `architecture` or `design`,
+starts with the whole word `decisions` or with `decision-record` or `decision-log`
+(`docs/plan/06-decisions.md`, `design-decisions.md`; not `no-decisions.md` or
+`decision-tree.md`). Architecture docs and decision records count only when they have at least one
+non-blank line. An empty `docs/adr` or `docs/decisions` folder still counts, as in 1.1.1. Each of
+these is also looked for inside top-level project folders (`ui/docs/ARCHITECTURE.md`). Fixture,
+example, dependency, and build directories are skipped. README names are matched in any case
+(`Readme.md`) on every platform.
 
 ### Developer workflow clarity (max 15)
 
@@ -184,8 +213,18 @@ Commands are read from root `package.json` scripts, a `Makefile`, `justfile`, `T
 sessions. When there is no root `package.json`, nested ones (for example
 `frontend/package.json`) are read. Task runners accept aliases (`fmt` → format, `vet`/`clippy` →
 lint, `type-check`/`tsc`/`types`/`mypy`/`pyright` → typecheck, `run`/`serve`/`start`/`watch` → dev,
-`compile` → build) and prefixed names such as `test-unit`. `package.json` scripts accept them only
-for typecheck (`type-check`, `tsc`, `typecheck:all`); their other commands need the exact name. In a repository that is only Go and/or Rust, a build command also earns the typecheck
+`compile` → build) and prefixed names such as `test-unit`. `package.json` scripts accept a
+narrower set for typecheck only: a script named `typecheck` or `type-check` (or a prefixed form
+such as `typecheck:all`), or exactly `tsc`, `check:types`, `check-types`, or `types:check`; or
+any other script, not named for another role, whose command runs `tsc` or `vue-tsc` with
+`--noEmit` (or without it when the tsconfig it uses, from `-p`, `-b`, or `tsconfig.json` beside the
+`package.json`, sets `compilerOptions.noEmit: true`), and not `--emitDeclarationOnly`; runs
+`svelte-check`; runs `mypy`, `pyright`, `basedpyright`, or `pyre check` as its command (also through
+`uv run`, `poetry run`, `python -m`, or `npx`); or runs a script or task named `typecheck` or
+`type-check` through npm, pnpm, yarn, bun, npx, turbo, nx, or lerna (`"types": "tsc --noEmit"`,
+`"types": "tsc"` with a Next.js tsconfig, `"types": "turbo run typecheck"`). Scripts that generate or emit types, such as
+`"types:generate": "openapi-typescript …"` or `"types": "tsc --emitDeclarationOnly"`, and
+`tsc-alias` do not count. Other `package.json` commands need the exact name. In a repository that is only Go and/or Rust, a build command also earns the typecheck
 points, because the compiler type-checks during the build.
 
 | Command     | Points |
@@ -259,6 +298,17 @@ MCP server (`enableAllProjectMcpServers`) get a warning without a deduction.
 | Feature/module directory (`src/features`, `src/modules`)    |      2 |
 | ≥3 CLI module directories (`src/audit`, `src/report`, etc.) |      1 |
 | Full CLI module layout (all 5)                              |      1 |
+| A recognised module layout (see below)                      |      3 |
+| A second, different recognised layout                       |      1 |
+
+Recognised module layouts, at the root or in a top-level project folder: Next.js App Router route
+folders (`app/` or `src/app/` with `page`, `layout`, or `route` files, in a folder with a
+`next.config.*` file or a `next` dependency), two or more workspace
+packages in `packages/*`, `apps/*`, `modules/*`, `libs/*`, or `services/*`, Go `cmd/` with
+`internal/` or `pkg/`, a Rust `[workspace]` with two or more member crates, and a Python package in
+`src/<pkg>/` or a top-level package with two or more subpackages (not `tests/`, `docs/`, or
+`examples/`). `docs/**` files with `STRUCTURE`, `project-structure`, or `project-layout` in their
+name count as a structure doc.
 
 ### Prompt assets (max 10)
 
@@ -300,11 +350,23 @@ Go has no repository-level package manager config file, so a Go-only repository 
 | Rich `README.md` (≥4 quality sections and ≥20 lines) |      4 |
 | Partial `README.md` (≥2 sections or ≥15 lines)       |      2 |
 | Minimal `README.md` (exists)                         |      1 |
-| `CHANGELOG.md` (or `HISTORY.md`)                     |      3 |
+| Changelog or release notes                           |      3 |
 | `CONTRIBUTING.md`                                    |      2 |
 | `CODE_OF_CONDUCT.md`                                 |      1 |
+| Three or more pages under `docs/`                    |      2 |
 
 Quality sections counted: install, usage, getting started, setup, development, contributing, license, overview.
+The README is found the same way as in the architecture category.
+
+Changelogs: `CHANGELOG`, `CHANGES`, `HISTORY`, or `NEWS` (with or without `.md`/`.rst`),
+`RELEASES.md`, `RELEASE_NOTES.md`, or `RELEASE-NOTES.md` at the root, in any case
+(`changelog.md`); changelog, history, or release-note pages or
+folders under `docs/` (`docs/source/release/`); or per-package `CHANGELOG.md` files in
+`packages/*`, `apps/*`, `crates/*`, or `modules/*` (as Changesets writes them). Documentation pages
+are `.md`, `.mdx`, and `.rst` files with at least one non-blank line under `docs/` or a top-level
+project folder's `docs/`, except `docs/prompts/` (scored under prompt assets) and reports ark
+writes (`agent-readiness-report.*`). At most 500 pages are read. `CONTRIBUTING.md` is also found
+as `CONTRIBUTING.rst`, `docs/CONTRIBUTING.md`, or `.github/CONTRIBUTING.md`, in any case.
 
 ### Git hygiene (max 10)
 

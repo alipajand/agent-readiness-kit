@@ -347,6 +347,20 @@ describe('role mapping', () => {
     expect(commandFillsRole('package.json', 'tscx', 'typecheck')).toBe(false);
   });
 
+  it('leaves types and Python checkers out of package.json typecheck names', () => {
+    expect(commandFillsRole('package.json', 'types', 'typecheck')).toBe(false);
+    expect(
+      commandFillsRole('package.json', 'types:generate', 'typecheck'),
+    ).toBe(false);
+    expect(commandFillsRole('web/package.json', 'mypy', 'typecheck')).toBe(
+      false,
+    );
+    expect(commandFillsRole('package.json', 'check:types', 'typecheck')).toBe(
+      true,
+    );
+    expect(commandFillsRole('Makefile', 'types', 'typecheck')).toBe(true);
+  });
+
   it('accepts common aliases in other task runners', () => {
     expect(commandFillsRole('Makefile', 'fmt', 'format')).toBe(true);
     expect(commandFillsRole('Makefile', 'vet', 'lint')).toBe(true);

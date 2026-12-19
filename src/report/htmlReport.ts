@@ -1,5 +1,6 @@
 import type { AuditResult } from '../types.js';
 import { describeEcosystems } from '../audit/ecosystems.js';
+import { categoriesWithGaps } from '../audit/scoring.js';
 
 function scoreColor(score: number, max: number): string {
   const pct = max > 0 ? score / max : 0;
@@ -131,7 +132,12 @@ export function formatHtmlReport(result: AuditResult): string {
   <div class="score-badge">
     <div>
       <div class="score-num">${result.score}</div>
-      <div class="score-label">/ 100 overall score</div>
+      <div class="score-label">/ 100 overall score</div>${
+        result.points !== undefined && result.maxPoints !== undefined
+          ? `
+      <div class="score-label">${Number(result.points)} / ${Number(result.maxPoints)} points (score is capped at 100)</div>${belowMaximumHtml(result)}`
+          : ''
+      }
     </div>
   </div>
 
@@ -162,4 +168,17 @@ function escHtml(str: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+/** At a capped score of 100, the categories that still have gaps (#61). */
+function belowMaximumHtml(result: AuditResult): string {
+  if (result.score !== 100) return '';
+  const gaps = categoriesWithGaps(result.categories);
+  if (gaps.length === 0) return '';
+  return `
+      <div class="score-label">Below maximum: ${gaps
+        .map(
+          (c) => `${escHtml(c.label)} ${Number(c.score)}/${Number(c.maxScore)}`,
+        )
+        .join(', ')}</div>`;
 }

@@ -2,6 +2,8 @@ import path from 'node:path';
 import { fileExists, dirExists } from '../../fs/fileExists.js';
 import { findFiles, relativeToRepo } from '../../fs/findFiles.js';
 import type { CategoryResult, Finding } from '../../types.js';
+import { detectEcosystems, type DetectedEcosystems } from '../ecosystems.js';
+import { detectModuleLayouts, projectRoots } from '../projectLayout.js';
 
 const MAX_SCORE = 10;
 
@@ -24,7 +26,12 @@ const PRIMARY_NAV_GLOBS: Array<{
 }> = [
   { pattern: 'docs/**/ROUTES.md', label: 'routes doc', points: 2 },
   { pattern: 'docs/**/*API*.md', label: 'API structure doc', points: 2 },
-  { pattern: 'docs/**/*STRUCTURE*.md', label: 'structure doc', points: 1 },
+  {
+    pattern:
+      'docs/**/*{STRUCTURE,project-structure,project-layout,PROJECT_LAYOUT}*.md',
+    label: 'structure doc',
+    points: 1,
+  },
 ];
 
 const CLI_MODULE_DIRS = [
@@ -35,11 +42,17 @@ const CLI_MODULE_DIRS = [
   'src/fs',
 ];
 
+/** Points for a recognised source layout, and for a second distinct one. */
+const LAYOUT_POINTS = 3;
+const EXTRA_LAYOUT_POINTS = 1;
+
 export async function checkNavigability(
   repoPath: string,
+  detected?: DetectedEcosystems,
 ): Promise<CategoryResult> {
   const findings: Finding[] = [];
   let score = 0;
+  const ecosystems = detected ?? (await detectEcosystems(repoPath));
 
   const scoredDocGlobs = new Set<string>();
 
@@ -174,6 +187,18 @@ export async function checkNavigability(
       message: 'Full CLI module layout detected',
       files: cliModulesFound,
     });
+  }
+
+  const layouts = await detectModuleLayouts(repoPath, projectRoots(ecosystems));
+  if (layouts.length > 0) {
+    score += LAYOUT_POINTS + (layouts.length > 1 ? EXTRA_LAYOUT_POINTS : 0);
+    for (const layout of layouts) {
+      findings.push({
+        status: 'pass',
+        message: `Module layout: ${layout.label}`,
+        files: layout.files.slice(0, 5),
+      });
+    }
   }
 
   score = Math.min(MAX_SCORE, score);

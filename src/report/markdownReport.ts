@@ -1,6 +1,7 @@
 import type { AuditResult } from '../types.js';
 import { describeEcosystems } from '../audit/ecosystems.js';
 import { codeSpan, escapeMarkdown } from './safeText.js';
+import { categoriesWithGaps } from '../audit/scoring.js';
 
 export function formatMarkdownReport(result: AuditResult): string {
   const timestamp = new Date().toISOString();
@@ -10,6 +11,19 @@ export function formatMarkdownReport(result: AuditResult): string {
   lines.push('');
   lines.push(`**Repository:** ${codeSpan(result.repoPath)}`);
   lines.push(`**Score:** ${result.score} / 100`);
+  if (result.points !== undefined && result.maxPoints !== undefined) {
+    lines.push(
+      `**Points:** ${result.points} / ${result.maxPoints} (the score is this total capped at 100)`,
+    );
+    const gaps = categoriesWithGaps(result.categories);
+    if (result.score === 100 && gaps.length > 0) {
+      lines.push(
+        `**Below maximum:** ${gaps
+          .map((c) => `${escapeMarkdown(c.label)} ${c.score}/${c.maxScore}`)
+          .join(', ')}`,
+      );
+    }
+  }
   if (result.ecosystems) {
     lines.push(
       `**Ecosystems:** ${escapeMarkdown(describeEcosystems(result.ecosystems))}`,

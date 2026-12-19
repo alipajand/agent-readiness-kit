@@ -32,7 +32,7 @@ containerization, ide-config
 
 **Module:** `src/audit/scoring.ts`
 
-Sums category scores (capped at 100), derives `missing` items and `recommendations` from findings. When `ecosystems` is passed it is copied to `AuditResult.ecosystems` and used to word test-command recommendations.
+Sums category scores into `score` (capped at 100) and also sets the uncapped `points` and `maxPoints` totals, derives `missing` items and `recommendations` from findings. When `ecosystems` is passed it is copied to `AuditResult.ecosystems` and used to word test-command recommendations.
 
 ### `detectEcosystems(repoPath: string): Promise<DetectedEcosystems>`
 
@@ -43,6 +43,10 @@ Detects Node.js, Python, Go, and Rust from project manifests. Returns `{ ids, ma
 ### `AuditResult.ecosystems`
 
 Optional `string[]` of detected ecosystem ids (`[]` when none). Added after 1.0.0; results and JSON snapshots from earlier versions do not have it, and reports omit the line in that case. See [SCORING.md](SCORING.md#ecosystem-applicability).
+
+### `AuditResult.points` and `AuditResult.maxPoints`
+
+Optional numbers: the uncapped sum of category scores and the sum of category maxima (150). `score` stays capped at 100; these show the gaps a capped score of 100 hides. Added in 1.2.0; older results and JSON snapshots do not have them, and reports omit the points line in that case. See [SCORING.md](SCORING.md#scoring-model).
 
 ## Reports
 

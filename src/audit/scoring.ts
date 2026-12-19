@@ -1,8 +1,32 @@
 import type { AuditResult, CategoryResult } from '../types.js';
 
+/** The headline score: the sum of category scores, capped at 100. */
 export function sumCategoryScores(categories: CategoryResult[]): number {
-  const total = categories.reduce((sum, cat) => sum + cat.score, 0);
-  return Math.min(100, total);
+  return Math.min(100, sumCategoryPoints(categories).points);
+}
+
+/**
+ * Uncapped totals. Category maxima add up to more than 100, so the capped
+ * score cannot show gaps once the sum passes 100; these totals can.
+ */
+export function sumCategoryPoints(categories: CategoryResult[]): {
+  points: number;
+  maxPoints: number;
+} {
+  let points = 0;
+  let maxPoints = 0;
+  for (const cat of categories) {
+    points += cat.score;
+    maxPoints += cat.maxScore;
+  }
+  return { points, maxPoints };
+}
+
+/** Categories below their maximum, in report order. */
+export function categoriesWithGaps(
+  categories: readonly CategoryResult[],
+): CategoryResult[] {
+  return categories.filter((c) => c.score < c.maxScore);
 }
 
 export function buildMissingAndRecommendations(
@@ -145,6 +169,7 @@ export function finalizeAuditResult(
   ecosystems?: readonly string[],
 ): AuditResult {
   const score = sumCategoryScores(categories);
+  const { points, maxPoints } = sumCategoryPoints(categories);
   const { missing, recommendations } = buildMissingAndRecommendations(
     categories,
     repoPath,
@@ -154,6 +179,8 @@ export function finalizeAuditResult(
   return {
     repoPath,
     score,
+    points,
+    maxPoints,
     ...(ecosystems ? { ecosystems: [...ecosystems] } : {}),
     categories,
     missing,

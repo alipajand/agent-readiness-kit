@@ -32,6 +32,7 @@ ark audit
 
 ```text
 Agent Readiness Score: 18 / 100
+Points: 18 / 150 (the score is this total capped at 100)
 Ecosystems: Node.js
 
 Category scores:
@@ -56,6 +57,8 @@ Recommended next actions:
   ...
 ```
 
+The score is the sum of category points, capped at 100. Category maximums add up to 150, so the terminal, Markdown, and HTML reports also show `Points: N / 150`, and at 100 they list the categories still below their maximum (`Below maximum: …`). JSON and SARIF carry the same totals as `points` and `maxPoints`. `score`, `--min-score`, score history, and the badge use the capped score.
+
 Then scaffold what is missing and gate CI on the score:
 
 ```bash
@@ -66,6 +69,7 @@ ark audit --min-score 70  # exit 1 when the score is below 70
 ## Key capabilities
 
 - **13 scored categories** with ecosystem detection for Node.js, Python, Go, and Rust ([scoring model](docs/SCORING.md)).
+- **Common layouts recognized:** Next.js App Router, `packages/*` and `apps/*` workspaces, Go `cmd/` with `internal/`, Rust workspaces, Python `src/` packages, architecture docs and ADR or RFC folders under `docs/`, and projects that live in one subfolder.
 - **Instruction files for every major agent:** `AGENTS.md`, `CLAUDE.md` and `.claude/` settings, commands, skills, and rules, Cursor rules, Copilot instructions, Gemini, Windsurf, and more.
 - **Reports** in the terminal or as JSON, Markdown, HTML, JUnit, or SARIF, plus an SVG badge.
 - **CI gate** with `--min-score`, score history, and `ark diff` between two runs.
@@ -75,9 +79,8 @@ ark audit --min-score 70  # exit 1 when the score is below 70
 ## Limitations
 
 - The checks look for files and patterns. They measure whether a repository documents its commands and boundaries, not whether that documentation is correct or whether an agent will do good work.
-- The total is capped at 100, but the category maximums add up to more, so a repository with real gaps can still show 100/100. Read the category breakdown before relying on the total ([#61](https://github.com/alipajand/agent-readiness-kit/issues/61)).
-- Some categories recognize only specific layouts. Navigability expects module folders like this repository's own, architecture finds only `docs/ARCHITECTURE.md`, `docs/adr`, or `docs/decisions`, and apps that live in a subfolder are scored from the root ([#62](https://github.com/alipajand/agent-readiness-kit/issues/62)).
-- A type-generation script such as `types:generate` counts as a typecheck script ([#66](https://github.com/alipajand/agent-readiness-kit/issues/66)).
+- A score of 100 does not mean every category is complete. Check the `Points` line and the category breakdown.
+- Layouts and tools outside the recognized conventions can still be missed. For example, oxlint and oxfmt are not recognized, Biome counts only at the repository root, and libraries are asked for a Dockerfile.
 - It does not replace human review.
 
 ## Documentation
