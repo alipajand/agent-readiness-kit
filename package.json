@@ -1,6 +1,6 @@
 {
-  "name": "agent-readiness-kit",
-  "version": "1.0.0",
+  "name": "@alipajand/agent-readiness-kit",
+  "version": "1.1.0",
   "description": "Audit whether a software repository is ready for AI coding agents",
   "packageManager": "pnpm@11.22.0",
   "type": "module",
@@ -53,6 +53,10 @@
   },
   "homepage": "https://github.com/alipajand/agent-readiness-kit#readme",
   "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "engines": {
     "node": ">=22.12.0"
   },
