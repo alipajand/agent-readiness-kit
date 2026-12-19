@@ -94,7 +94,9 @@ CLI command
 
 ## Related docs
 
+- `docs/INSTALL.md` — installation options
 - `docs/ROUTES.md` — CLI command reference
+- `docs/CONFIGURATION.md` — `.arkrc` and score history
 - `docs/API.md` — module contracts and exported functions
 - `docs/SCORING.md` — 100-point scoring model
 - `docs/MIGRATIONS.md` — breaking change history and upgrade guide

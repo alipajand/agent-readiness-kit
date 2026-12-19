@@ -158,26 +158,6 @@ ark generate vscode --force
 
 ## Configuration
 
-Optional `.arkrc` at the repository root sets defaults for audit output, init force, and generate force. CLI flags override `.arkrc` values.
-
-### Where `.arkrc` is loaded from
-
-Config lookup uses the CLI `[repoPath]` argument, not the directory selected later by `audit.repoPath`:
-
-1. Resolve `[repoPath]` (default `.` → current working directory).
-2. Load `.arkrc` from that directory if present.
-3. Merge CLI flags with loaded config (`resolveAuditRunOptions`, etc.).
-4. Resolve the final target repo (explicit `[repoPath]` wins over `audit.repoPath`; `audit.repoPath` applies only when `[repoPath]` is the default `.`).
-
-Examples:
-
-```bash
-# Loads ./.arkrc; audits cwd (or audit.repoPath from ./.arkrc)
-ark audit
-
-# Loads /path/to/other/.arkrc; audits /path/to/other
-# Does not read .arkrc from cwd
-ark audit /path/to/other
-```
-
-Relative paths inside `.arkrc` (for example `audit.repoPath` or `audit.output`) are resolved from the **audited** repository root, not from the directory where `.arkrc` was loaded.
+An optional `.arkrc` at the repository root sets defaults for `audit`, `init`, and `generate`. CLI
+flags override it. See [CONFIGURATION.md](CONFIGURATION.md) for the format, where it is loaded from,
+and score history.
