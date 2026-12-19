@@ -25,7 +25,7 @@
 // unlabelled findings are excluded from both.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -103,7 +103,12 @@ function checkout(cache, repo, sha) {
     `${repo.replace('/', '__')}@${sha.slice(0, 12)}`,
   );
   const marker = path.join(dir, '.git', 'ark-bench-done');
-  if (existsSync(marker)) return dir;
+  // Read the marker instead of checking that it exists, so there is no gap between check and use.
+  try {
+    if (readFileSync(marker, 'utf8') === sha) return dir;
+  } catch {
+    // Not checked out yet.
+  }
   mkdirSync(dir, { recursive: true });
   // An empty template skips git's sample hooks.
   git(['init', '--quiet', '--template=', dir], cache);
