@@ -118,7 +118,9 @@ export function pyprojectTasks(tables: Map<string, string[]>): string[] {
       table === 'tool.taskipy.tasks' ||
       /^tool\.hatch\.envs\.[^.]+\.scripts$/.test(table)
     ) {
-      tasks.push(...keys.map((k) => k.split('.')[0]));
+      // A loop, not push(...keys): a table with hundreds of thousands of keys
+      // would overflow the call stack.
+      for (const key of keys) tasks.push(key.split('.')[0]);
     }
     const nested = /^tool\.(?:poe\.tasks|pdm\.scripts)\.([^.]+)$/.exec(table);
     if (nested) tasks.push(nested[1]);

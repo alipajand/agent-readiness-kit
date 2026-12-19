@@ -316,6 +316,17 @@ describe('task runner parsers', () => {
   });
 });
 
+describe('pyprojectTasks with a very large table', () => {
+  it('reads 300000 poe tasks without overflowing the stack', () => {
+    const toml =
+      '[tool.poe.tasks]\n' +
+      Array.from({ length: 300000 }, (_, i) => `t${i} = "x"`).join('\n');
+    const tasks = pyprojectTasks(tomlTables(toml));
+    expect(tasks).toHaveLength(300000);
+    expect(tasks[0]).toBe('t0');
+  });
+});
+
 describe('role mapping', () => {
   it('keeps exact names for package.json scripts', () => {
     expect(commandFillsRole('package.json', 'test', 'test')).toBe(true);

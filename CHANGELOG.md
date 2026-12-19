@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Containerization no longer lists BuildKit's per-Dockerfile ignore file (`ops/api/Dockerfile.dockerignore`) as a Dockerfile, and a `<Dockerfile>.dockerignore` beside every Dockerfile earns the `.dockerignore` point instead of "Dockerfile present but no .dockerignore".
 - Code style reads Python linter and formatter config from every detected Python manifest's directory (`apps/worker/pyproject.toml`, `svc/ruff.toml`), not only the root `pyproject.toml`. Ruff config (`[tool.ruff]`, `ruff.toml`, `.ruff.toml`) counts as formatter config, since `ruff format` reads it; before, only `[tool.ruff.format]` or a ruff `[format]` table did.
 - Markdown reports no longer crash with `RangeError: Maximum call stack size exceeded` when a file or script name from the audited repository has hundreds of thousands of backtick runs (for example a `typecheck:` script name); the code-span fence length is computed without spreading every run into `Math.max`.
+- A `pyproject.toml` task table (`[tool.poe.tasks]` and similar) with hundreds of thousands of keys no longer crashes the audit with a stack overflow.
 
 ## [1.1.0] - 2026-12-19
 
