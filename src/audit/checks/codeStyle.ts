@@ -225,7 +225,12 @@ async function evaluateLinter(
         return pass(`Python linter config found: ${rel} [flake8]`, rel);
       }
     }
-    if (/\bruff check\b|\bflake8\b|\bpylint\b/.test(automation)) {
+    // `ruff check` in a task or CI, or the `ruff` / `ruff-check` hook from
+    // astral-sh/ruff-pre-commit (not `ruff-format`, which is the formatter).
+    if (
+      /\bruff check\b|\bflake8\b|\bpylint\b/.test(automation) ||
+      /\bid:\s*["']?ruff(?:-check)?["']?\s*(?:#.*)?$/m.test(automation)
+    ) {
       return pass('Python linter runs in a task, hook, or CI');
     }
     return missing;

@@ -40,12 +40,17 @@ function isControlCode(code: number): boolean {
 
 /** Escape untrusted text for Markdown prose and table cells. */
 export function escapeMarkdown(value: string): string {
-  return toSafeText(value)
-    .replace(/\\/g, '\\\\')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/\|/g, '\\|');
+  return (
+    toSafeText(value)
+      .replace(/\\/g, '\\\\')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\|/g, '\\|')
+      // Brackets would let a file name such as `[Click here](http:evil)` render
+      // as a link in the report.
+      .replace(/[[\]]/g, '\\$&')
+  );
 }
 
 /** Inline code whose fence is longer than any backtick run in the value. */

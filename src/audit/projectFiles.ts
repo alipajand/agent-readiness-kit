@@ -64,7 +64,8 @@ export function makefileTargets(content: string): string[] {
   const targets: string[] = [];
   for (const line of content.split(/\r?\n/)) {
     if (line.startsWith('\t') || line.trimStart().startsWith('#')) continue;
-    const match = /^([^\s:=#][^:=#]*)::?(?!=)/.exec(line);
+    // `::=` and `:::=` are assignments, not double-colon rules.
+    const match = /^([^\s:=#][^:=#]*)::?(?![:=])/.exec(line);
     if (!match) continue;
     for (const name of match[1].trim().split(/[ \t]+/)) {
       if (/^[A-Za-z0-9][A-Za-z0-9_./-]*$/.test(name)) targets.push(name);
@@ -92,7 +93,7 @@ export function taskfileTasks(content: string): string[] {
   let indent: number | null = null;
   for (const line of content.split(/\r?\n/)) {
     if (line.trim() === '' || line.trimStart().startsWith('#')) continue;
-    if (/^tasks:\s*$/.test(line)) {
+    if (/^tasks:\s*(?:#.*)?$/.test(line)) {
       inTasks = true;
       continue;
     }
@@ -140,11 +141,23 @@ export function toxEnvironments(content: string): string[] {
 export function noxSessions(content: string): string[] {
   const sessions: string[] = [];
   let pending = false;
+  // Open brackets of a decorator that spans lines, as Black formats a long
+  // `@nox.session(\n    python=[...],\n)`.
+  let depth = 0;
+  const brackets = (line: string) =>
+    (line.match(/[([{]/g)?.length ?? 0) - (line.match(/[)\]}]/g)?.length ?? 0);
   for (const raw of content.split(/\r?\n/)) {
     const line = raw.trim();
+    if (pending && depth > 0) {
+      depth = Math.max(0, depth + brackets(line));
+      continue;
+    }
+    if (line === '' || line.startsWith('#')) continue;
     if (line.startsWith('@nox.session')) {
       pending = true;
+      depth = Math.max(0, brackets(line));
     } else if (pending && line.startsWith('@')) {
+      depth = Math.max(0, brackets(line));
       continue;
     } else if (pending) {
       const def = /^def[ \t]+(\w+)[ \t]*\(/.exec(line);

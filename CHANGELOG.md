@@ -12,7 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Ecosystem-specific signals are scored on each detected ecosystem's own files. The audit detects Node.js, Python, Go, and Rust from their manifests, and a lockfile, version pin, test runner, linter, or formatter counts when the ecosystem's equivalent exists (`go.sum`, `uv.lock`, the `go` directive, `requires-python`, pytest config, the built-in `go test` and `cargo test`, ruff, golangci-lint, gofmt, clippy, rustfmt). Polyglot repositories score `floor(points × satisfied / detected)` per signal, so every stack is checked. Repositories with no detected ecosystem get points only for evidence the audit recognizes. Category maxima and the 100-point total are unchanged. See `docs/SCORING.md#ecosystem-applicability` (#28).
 - Workflow reads commands from `Makefile`, `justfile`, `Taskfile`, `pyproject.toml` tasks, `tox.ini`, and `noxfile.py` as well as `package.json` scripts, and nested `package.json` scripts when there is no root one. The testing category accepts a test command from any of them.
 - Git hygiene counts pre-commit, lefthook, and `.githooks/` as git hooks, gitlint, cocogitto, and commitizen as commit linting, and GoReleaser, release-please, and cargo-release as release automation. `.gitignore` entries expected for Python, Go, and Rust replace the Node.js ones in those repositories.
-- `.tool-versions` counts as a Node.js version pin only when it lists `nodejs`.
+- `.tool-versions` counts as a Node.js version pin only when it lists `nodejs` or `node`.
+- Architecture gives the 2 workspace points for `go.work`, a Cargo `[workspace]`, and `[tool.uv.workspace]` as well as pnpm and npm workspaces.
+- Fixed root file names (`README.md`, `package.json`, `.gitignore`, `AGENTS.md`, and others) are matched with their exact case on every platform. On macOS and Windows a file such as `Readme.md` used to count as `README.md`; it no longer does, which is what Linux always reported.
 
 ### Added
 
@@ -21,11 +23,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Install docs work on npm 12, which refuses git packages unless `--allow-git=all` is passed (`EALLOWGIT`). The README runs `ark` with `npx --yes --allow-git=all --package=github:alipajand/agent-readiness-kit#<sha>`, pins the release commit SHA, adds a GitHub Actions example on Node 24 (npm 10 on Node 22 cannot `npx` a git package), explains why `npm install -g` from git fails on npm 11, and adds the `allowBuilds` entry pnpm 11 and later need to build it.
+- Noxfile sessions whose `@nox.session(...)` decorator spans several lines, as Black formats it, are read; before, the session was missed and the repository lost the test command points.
+- The `ruff` and `ruff-check` hooks from `astral-sh/ruff-pre-commit` count as a Python linter.
+- A Taskfile whose `tasks:` line ends with a comment is read.
+- `CC ::= gcc` and `:::=` assignments in a Makefile are no longer read as targets.
 - TOML table headers followed by a comment, such as `[tool.ruff]  # lint settings`, are recognized, so linter, formatter, task, and workspace config under them is no longer missed (#43).
 - Testing recognizes test files outside JavaScript: Go `*_test.go`, Python `test_*.py` and `*_test.py`, Rust `tests/` and inline `#[test]` modules, Ruby `*_spec.rb`, `test_*.rb`, and `*_test.rb`, Java/Kotlin `src/test/` and `*Test(s)`, and C# `*.Tests/` and `*Test(s).cs`. The finding names the languages it matched. Files in `vendor/`, `third_party/`, `build/`, `target/`, virtual environments, `coverage/`, `fixtures/`, and `testdata/` are no longer counted (#27).
 
 ### Security
 
+- Markdown reports escape `[` and `]` in text from the audited repository. A directory named `[Click here](http:evil.example)` showed up in a finding's path and rendered as a link.
 - File discovery uses `tinyglobby` instead of `fast-glob`, so `braces` is no longer installed. `braces` has a stack-exhaustion advisory with no patched release (GHSA-vfj7-8cjw-p6xm). The audit only passes its own fixed patterns, so it was not reachable, but dependency scanners reported it for every consumer. Matching is unchanged: symlinked directories are still not walked, symlinked files are still kept only when they point at a regular file inside the repository, and `deep` limits keep their meaning.
 
 ## [1.0.0] - 2026-09-24

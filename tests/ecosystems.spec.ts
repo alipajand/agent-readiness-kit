@@ -237,6 +237,44 @@ describe('task runner parsers', () => {
     );
   });
 
+  it('reads nox sessions whose decorator spans several lines', () => {
+    expect(
+      noxSessions(
+        [
+          'import nox',
+          '',
+          '@nox.session(',
+          '    python=["3.11", "3.12"],',
+          '    reuse_venv=True,',
+          ')',
+          'def tests(session):',
+          '    session.run("pytest")',
+          '',
+          '@nox.session',
+          '@nox.parametrize("x", [1, 2])',
+          'def lint(session, x):',
+          '    pass',
+        ].join('\n'),
+      ),
+    ).toEqual(['tests', 'lint']);
+  });
+
+  it('reads Taskfile tasks when `tasks:` has a trailing comment', () => {
+    expect(
+      taskfileTasks(
+        'version: "3"\ntasks:  # all tasks\n  test:\n    cmds: [go test ./...]\n',
+      ),
+    ).toEqual(['test']);
+  });
+
+  it('does not read `::=` and `:::=` assignments as Makefile targets', () => {
+    expect(
+      makefileTargets(
+        'CC ::= gcc\nLD :::= ld\nall:: build\ntest:\n\tgo test\n',
+      ),
+    ).toEqual(['all', 'test']);
+  });
+
   it('maps tox environments and nox sessions', () => {
     expect(
       toxEnvironments('[tox]\nenvlist = py312\n[testenv]\n[testenv:lint]\n'),
@@ -474,6 +512,39 @@ describe('untrusted project files', () => {
     );
     expect(await findWorkspaceConfig(repoPath)).toBeNull();
     expect(await readTaskSources(repoPath)).toEqual([]);
+  });
+
+  it('counts the ruff pre-commit hook as a Python linter', async () => {
+    await put(repoPath, 'pyproject.toml', '[project]\nname = "x"\n');
+    await put(
+      repoPath,
+      '.pre-commit-config.yaml',
+      [
+        'repos:',
+        '  - repo: https://github.com/astral-sh/ruff-pre-commit',
+        '    rev: v0.8.0',
+        '    hooks:',
+        '      - id: ruff',
+        '      - id: ruff-format',
+      ].join('\n'),
+    );
+    const result = await checkCodeStyle(repoPath);
+    expect(result.findings.map((f) => f.message)).toContain(
+      'Python linter runs in a task, hook, or CI',
+    );
+  });
+
+  it('does not count only the ruff-format hook as a Python linter', async () => {
+    await put(repoPath, 'pyproject.toml', '[project]\nname = "x"\n');
+    await put(
+      repoPath,
+      '.pre-commit-config.yaml',
+      'repos:\n  - repo: https://github.com/astral-sh/ruff-pre-commit\n    hooks:\n      - id: ruff-format\n',
+    );
+    const result = await checkCodeStyle(repoPath);
+    expect(result.findings.map((f) => f.message)).not.toContain(
+      'Python linter runs in a task, hook, or CI',
+    );
   });
 
   it('reads a nested golangci config for the Go formatter', async () => {
