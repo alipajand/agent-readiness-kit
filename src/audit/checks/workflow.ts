@@ -1,6 +1,9 @@
+import path from 'node:path';
 import { detectEcosystems, type DetectedEcosystems } from '../ecosystems.js';
 import {
   isPackageJsonSource,
+  parseJsonc,
+  readRoot,
   readTaskSources,
   type TaskSource,
 } from '../projectFiles.js';
@@ -86,6 +89,7 @@ export function commandFillsRole(
   name: string,
   role: Role,
   body?: string,
+  noEmitConfigs?: ReadonlySet<string>,
 ): boolean {
   const lower = name.toLowerCase();
   if (isPackageJsonSource(source)) {
@@ -97,7 +101,10 @@ export function commandFillsRole(
       // that role only, as before.
       (body !== undefined &&
         !(ALL_SCRIPTS as readonly string[]).includes(name) &&
-        runsTypecheck(body))
+        runsTypecheck(body, (project) => {
+          const rel = resolveProject(source, project);
+          return rel !== null && (noEmitConfigs?.has(rel) ?? false);
+        }))
     );
   }
   return matchesAlias(lower, ROLE_ALIASES[role], PREFIX_ROLES.has(role));
@@ -148,29 +155,128 @@ function commandWords(words: string[]): string[] {
  * its own, so `tsc --emitDeclarationOnly && tsc --noEmit` counts,
  * `tsc -p . && eslint --noEmit` does not, and `pip install mypy` does not.
  */
-export function runsTypecheck(body: string): boolean {
+export function runsTypecheck(
+  body: string,
+  isNoEmitProject?: (project: string) => boolean,
+): boolean {
   for (const segment of body.split(/&&|\|\||[;|]/)) {
     const words = segment.trim().split(/\s+/);
     const tool = (w: string) => w.split('/').pop() ?? w;
     if (words.some((w) => tool(w) === 'svelte-check')) return true;
+    if (runsTypecheckScript(words)) return true;
     const command = commandWords(words);
     const name = command.length > 0 ? tool(command[0]) : '';
     if (PYTHON_CHECKERS.has(name)) return true;
     if (name === 'pyre' && command[1] === 'check') return true;
-    const compiles = words.some(
+    const at = words.findIndex(
       (w) => tool(w) === 'tsc' || tool(w) === 'vue-tsc',
     );
-    if (!compiles) continue;
+    if (at < 0) continue;
     const flags = words.map((w) => w.toLowerCase());
-    if (
-      flags.some((f) => f === '--noemit' || f.startsWith('--noemit=true')) &&
-      !flags.some((f) => f.startsWith('--emitdeclarationonly'))
-    ) {
+    if (flags.some((f) => f.startsWith('--emitdeclarationonly'))) continue;
+    if (flags.some((f) => f === '--noemit' || f.startsWith('--noemit=true'))) {
       return true;
     }
+    // `tsc`, `tsc -b`, or `tsc -p tsconfig.check.json` emit nothing when that
+    // tsconfig sets `compilerOptions.noEmit`, as Next.js's default does.
+    if (isNoEmitProject?.(tscProject(words.slice(at + 1)))) return true;
   }
   return false;
 }
+
+/** Runners whose arguments name scripts or tasks to run. */
+const SCRIPT_RUNNERS = new Set([
+  'npm',
+  'pnpm',
+  'yarn',
+  'bun',
+  'npx',
+  'turbo',
+  'nx',
+  'lerna',
+]);
+
+/**
+ * True when a segment runs a script or task named `typecheck` or
+ * `type-check` (`turbo run typecheck`, `pnpm -r typecheck`,
+ * `npm run typecheck`, `yarn typecheck`, `nx run-many -t typecheck`).
+ */
+function runsTypecheckScript(words: string[]): boolean {
+  let i = 0;
+  while (i < words.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i])) i++;
+  if (!SCRIPT_RUNNERS.has(words[i] ?? '')) return false;
+  return words
+    .slice(i + 1)
+    .some((w) => /^type-?check(?::[A-Za-z0-9_:.-]+)?$/.test(w));
+}
+
+/**
+ * The tsconfig a `tsc` invocation uses: the `-p`/`--project` value, the
+ * `-b`/`--build` target, or `tsconfig.json`. A directory means its
+ * `tsconfig.json`.
+ */
+function tscProject(args: string[]): string {
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    const eq = /^(?:-p|--project)=(.+)$/.exec(arg);
+    if (eq) return eq[1];
+    if (arg === '-p' || arg === '--project')
+      return args[i + 1] ?? 'tsconfig.json';
+    if (arg === '-b' || arg === '--build') {
+      const next = args[i + 1];
+      return next && !next.startsWith('-') ? next : 'tsconfig.json';
+    }
+  }
+  return 'tsconfig.json';
+}
+
+/** Repository-relative tsconfig path for a project argument of a script. */
+function resolveProject(source: string, project: string): string | null {
+  const base = path.posix.dirname(source);
+  const target = project.endsWith('.json')
+    ? project
+    : path.posix.join(project, 'tsconfig.json');
+  const rel = path.posix.normalize(path.posix.join(base, target));
+  if (rel.startsWith('..') || path.posix.isAbsolute(rel)) return null;
+  return rel;
+}
+
+/**
+ * tsconfig files named by `tsc` in package.json scripts that set
+ * `compilerOptions.noEmit: true`. Read as JSONC; a file that does not parse
+ * is ignored. `extends` is not followed.
+ */
+async function noEmitProjects(
+  repoPath: string,
+  sources: TaskSource[],
+): Promise<Set<string>> {
+  const wanted = new Set<string>();
+  for (const { source, bodies } of sources) {
+    if (!bodies) continue;
+    for (const body of Object.values(bodies)) {
+      for (const segment of body.split(/&&|\|\||[;|]/)) {
+        const words = segment.trim().split(/\s+/);
+        const at = words.findIndex((w) =>
+          ['tsc', 'vue-tsc'].includes(w.split('/').pop() ?? w),
+        );
+        if (at < 0) continue;
+        const rel = resolveProject(source, tscProject(words.slice(at + 1)));
+        if (rel) wanted.add(rel);
+      }
+    }
+  }
+  const noEmit = new Set<string>();
+  for (const rel of [...wanted].slice(0, MAX_TSCONFIGS_READ)) {
+    const config = parseJsonc<{ compilerOptions?: { noEmit?: unknown } }>(
+      await readRoot(repoPath, rel),
+    );
+    if (config?.compilerOptions?.noEmit === true) noEmit.add(rel);
+  }
+  return noEmit;
+}
+
+/** Bounds the tsconfig files read for one audit. */
+const MAX_TSCONFIGS_READ = 20;
 
 function matchesAlias(
   lower: string,
@@ -191,10 +297,11 @@ function matchesAlias(
 export function findRoleCommand(
   sources: TaskSource[],
   role: Role,
+  noEmitConfigs?: ReadonlySet<string>,
 ): { source: string; name: string } | null {
   for (const { source, names, bodies } of sources) {
     const name = names.find((n) =>
-      commandFillsRole(source, n, role, bodies?.[n]),
+      commandFillsRole(source, n, role, bodies?.[n], noEmitConfigs),
     );
     if (name !== undefined) return { source, name };
   }
@@ -220,9 +327,10 @@ export async function checkWorkflow(
     return result(0, [{ status: 'fail', message }]);
   }
 
+  const noEmitConfigs = await noEmitProjects(repoPath, sources);
   const found = new Map<Role, { source: string; name: string }>();
   for (const role of ALL_SCRIPTS) {
-    const hit = findRoleCommand(sources, role);
+    const hit = findRoleCommand(sources, role, noEmitConfigs);
     if (hit) found.set(role, hit);
   }
 

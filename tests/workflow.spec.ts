@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { checkWorkflow } from '../src/audit/checks/workflow.js';
@@ -170,6 +170,86 @@ describe('checkWorkflow', () => {
       await writePackageJson(repoPath, scripts);
       expect((await checkWorkflow(repoPath)).score).toBe(0);
     }
+  });
+
+  const NEXT_TSCONFIG = `{
+  // Next.js default
+  "compilerOptions": {
+    "noEmit": true, /* type-check only */
+    "strict": true,
+  },
+}
+`;
+
+  const missingTypecheck = async () =>
+    (await checkWorkflow(repoPath)).findings.some((f) =>
+      f.message.startsWith('Missing typecheck script'),
+    );
+
+  it('counts tsc when the tsconfig it uses sets noEmit', async () => {
+    await writeFile(path.join(repoPath, 'tsconfig.json'), NEXT_TSCONFIG);
+    for (const scripts of [
+      { types: 'tsc' },
+      { types: 'npx tsc' },
+      { types: 'tsc -b' },
+      { 'tsc:check': 'tsc -p tsconfig.json' },
+    ]) {
+      await writePackageJson(repoPath, scripts);
+      expect((await checkWorkflow(repoPath)).score).toBe(3);
+    }
+  });
+
+  it('reads the -p tsconfig, and the tsconfig beside a nested package.json', async () => {
+    await writeFile(
+      path.join(repoPath, 'tsconfig.json'),
+      '{ "compilerOptions": {} }',
+    );
+    await writeFile(path.join(repoPath, 'tsconfig.check.json'), NEXT_TSCONFIG);
+    await writePackageJson(repoPath, { 'tsc:check': 'tsc -p tsconfig.json' });
+    expect(await missingTypecheck()).toBe(true);
+    await writePackageJson(repoPath, {
+      'tsc:check': 'tsc -p tsconfig.check.json',
+    });
+    expect((await checkWorkflow(repoPath)).score).toBe(3);
+
+    await rm(path.join(repoPath, 'package.json'));
+    await mkdir(path.join(repoPath, 'web'));
+    await writeFile(path.join(repoPath, 'web/tsconfig.json'), NEXT_TSCONFIG);
+    await writeFile(
+      path.join(repoPath, 'web/package.json'),
+      JSON.stringify({ scripts: { types: 'tsc' } }),
+    );
+    expect((await checkWorkflow(repoPath)).score).toBe(3);
+  });
+
+  it('does not count tsc without noEmit, with a broken tsconfig, or under another role', async () => {
+    await writePackageJson(repoPath, { types: 'tsc' });
+    expect(await missingTypecheck()).toBe(true);
+    await writeFile(
+      path.join(repoPath, 'tsconfig.json'),
+      '{ "compilerOptions": ',
+    );
+    expect(await missingTypecheck()).toBe(true);
+    await writeFile(path.join(repoPath, 'tsconfig.json'), NEXT_TSCONFIG);
+    await writePackageJson(repoPath, { types: 'tsc --emitDeclarationOnly' });
+    expect(await missingTypecheck()).toBe(true);
+    await writePackageJson(repoPath, { build: 'tsc' });
+    expect(await missingTypecheck()).toBe(true);
+  });
+
+  it('counts a script that runs a typecheck script or task', async () => {
+    for (const body of [
+      'turbo run typecheck',
+      'pnpm -r typecheck',
+      'npm run typecheck',
+      'yarn typecheck',
+      'nx run-many -t type-check',
+    ]) {
+      await writePackageJson(repoPath, { types: body });
+      expect((await checkWorkflow(repoPath)).score).toBe(3);
+    }
+    await writePackageJson(repoPath, { types: 'npm run types:generate' });
+    expect(await missingTypecheck()).toBe(true);
   });
 
   it('does not count scripts that emit or generate types', async () => {

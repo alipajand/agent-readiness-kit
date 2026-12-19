@@ -344,6 +344,40 @@ export async function readRootJson<T>(
   return parseJson<T>(await readRoot(repoPath, rel));
 }
 
+/**
+ * Parse JSON with comments and trailing commas (tsconfig.json style).
+ * Returns null when the text does not parse.
+ */
+export function parseJsonc<T>(raw: string | null): T | null {
+  if (raw === null) return null;
+  let out = '';
+  let inString = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (inString) {
+      out += ch;
+      if (ch === '\\') {
+        out += raw[i + 1] ?? '';
+        i++;
+      } else if (ch === '"') {
+        inString = false;
+      }
+    } else if (ch === '"') {
+      inString = true;
+      out += ch;
+    } else if (ch === '/' && raw[i + 1] === '/') {
+      while (i < raw.length && raw[i] !== '\n') i++;
+      out += '\n';
+    } else if (ch === '/' && raw[i + 1] === '*') {
+      const end = raw.indexOf('*/', i + 2);
+      i = end < 0 ? raw.length : end + 1;
+    } else {
+      out += ch;
+    }
+  }
+  return parseJson<T>(out.replace(/,(\s*[}\]])/g, '$1'));
+}
+
 function parseJson<T>(raw: string | null): T | null {
   if (raw === null) return null;
   try {

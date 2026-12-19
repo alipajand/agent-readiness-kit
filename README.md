@@ -57,7 +57,7 @@ Recommended next actions:
   ...
 ```
 
-The score is the sum of category points, capped at 100. Category maximums add up to 150, so every report also shows `Points: N / 150`, and at 100 it lists the categories still below their maximum (`Below maximum: …`). JSON and SARIF carry the same totals as `points` and `maxPoints`. `score`, `--min-score`, score history, and the badge use the capped score.
+The score is the sum of category points, capped at 100. Category maximums add up to 150, so the terminal, Markdown, and HTML reports also show `Points: N / 150`, and at 100 they list the categories still below their maximum (`Below maximum: …`). JSON and SARIF carry the same totals as `points` and `maxPoints`. `score`, `--min-score`, score history, and the badge use the capped score.
 
 Then scaffold what is missing and gate CI on the score:
 
