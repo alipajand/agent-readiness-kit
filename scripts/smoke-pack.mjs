@@ -21,7 +21,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -206,7 +206,9 @@ try {
     tarball = join(work, info.filename);
   }
 
-  const listing = run('tar', ['-tzf', tarball], root);
+  // tar runs beside the tarball with a bare file name: GNU tar, which Git Bash puts first on PATH
+  // on Windows, reads `D:\...` as a remote host, while bsdtar in System32 accepts either.
+  const listing = run('tar', ['-tzf', basename(tarball)], dirname(tarball));
   if (listing.status !== 0) throw new Error(`tar failed:\n${listing.stderr}`);
   const files = listing.stdout.split(/\r?\n/).filter(Boolean);
   console.log(`Tarball ${tarball}: ${files.length} files`);
