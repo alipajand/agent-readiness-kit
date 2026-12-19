@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-19
+
 ### Changed
+
+- The npm package name is `@alipajand/agent-readiness-kit`. The unscoped `agent-readiness-kit` on npm belongs to an unrelated project. The `ark` command and the library API are unchanged. `.github/workflows/publish.yml` publishes a GitHub release to npm with provenance, from the tarball it tested.
 
 - Ecosystem-specific signals are scored on each detected ecosystem's own files. The audit detects Node.js, Python, Go, and Rust from their manifests, and a lockfile, version pin, test runner, linter, or formatter counts when the ecosystem's equivalent exists (`go.sum`, `uv.lock`, the `go` directive, `requires-python`, pytest config, the built-in `go test` and `cargo test`, ruff, golangci-lint, gofmt, clippy, rustfmt). Polyglot repositories score `floor(points × satisfied / detected)` per signal, so every stack is checked. Repositories with no detected ecosystem get points only for evidence the audit recognizes. Category maxima and the 100-point total are unchanged. See `docs/SCORING.md#ecosystem-applicability` (#28).
 - Workflow reads commands from `Makefile`, `justfile`, `Taskfile`, `pyproject.toml` tasks, `tox.ini`, and `noxfile.py` as well as `package.json` scripts, and nested `package.json` scripts when there is no root one. The testing category accepts a test command from any of them.
