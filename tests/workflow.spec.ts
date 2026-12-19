@@ -114,6 +114,30 @@ describe('checkWorkflow', () => {
     expect((await checkWorkflow(repoPath)).score).toBe(3);
   });
 
+  it('does not count declaration-generating package.json scripts as typecheck (#66)', async () => {
+    await writePackageJson(repoPath, {
+      test: 'vitest run',
+      'types:generate': 'tsc --emitDeclarationOnly',
+      types: 'tsc -p tsconfig.types.json',
+      'types:build': 'rollup -c types.config.js',
+    });
+
+    const result = await checkWorkflow(repoPath);
+    expect(result.score).toBe(3);
+    expect(
+      result.findings.some((f) =>
+        f.message.startsWith('Missing typecheck script'),
+      ),
+    ).toBe(true);
+  });
+
+  it('accepts check:types forms of a package.json typecheck script', async () => {
+    for (const name of ['check:types', 'check-types', 'types:check']) {
+      await writePackageJson(repoPath, { [name]: 'tsc --noEmit' });
+      expect((await checkWorkflow(repoPath)).score).toBe(3);
+    }
+  });
+
   it('keeps exact names for other package.json roles', async () => {
     await writePackageJson(repoPath, {
       start: 'node .',

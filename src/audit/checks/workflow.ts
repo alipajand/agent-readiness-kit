@@ -33,8 +33,8 @@ const SCRIPT_POINTS: Record<Role, number> = {
 /**
  * Names that fill each role in task runners. `test`, `lint`, `typecheck`,
  * `build`, and `format` also match prefixed names such as `test-unit`.
- * package.json scripts use these aliases only for `typecheck` (see
- * `PACKAGE_JSON_ALIAS_ROLES`); other npm scripts keep their exact names.
+ * package.json scripts use their own, narrower typecheck names (see
+ * `PACKAGE_JSON_TYPECHECK_PREFIXES`); other npm scripts keep their exact names.
  */
 const ROLE_ALIASES: Record<Role, string[]> = {
   dev: ['dev', 'run', 'serve', 'start', 'watch'],
@@ -55,11 +55,20 @@ const PREFIX_ROLES = new Set<Role>([
 ]);
 
 /**
- * Roles whose aliases also apply to package.json scripts. `type-check` and
- * `tsc` are common npm script names for type checking; npm's `start`,
- * `test:unit`, and similar keep their exact-name meaning.
+ * package.json script names that fill the typecheck role. Narrower than
+ * `ROLE_ALIASES.typecheck`: npm scripts such as `types:generate` or
+ * `types:build` emit declarations and check nothing, so `types` is left out.
+ * `typecheck`, `type-check`, and `tsc` also match prefixed names
+ * (`typecheck:watch`); the `check:types` forms match exactly. Other npm
+ * scripts keep their exact names (`start` is not `dev`, `test:unit` is not
+ * `test`).
  */
-const PACKAGE_JSON_ALIAS_ROLES = new Set<Role>(['typecheck']);
+const PACKAGE_JSON_TYPECHECK_PREFIXES = ['typecheck', 'type-check', 'tsc'];
+const PACKAGE_JSON_TYPECHECK_NAMES = new Set([
+  'check:types',
+  'check-types',
+  'types:check',
+]);
 
 /** Ecosystems whose compiler type-checks during a build. */
 const COMPILED = new Set(['go', 'rust']);
@@ -72,14 +81,26 @@ export function commandFillsRole(
   name: string,
   role: Role,
 ): boolean {
-  if (isPackageJsonSource(source) && !PACKAGE_JSON_ALIAS_ROLES.has(role)) {
-    return name === role;
-  }
   const lower = name.toLowerCase();
-  return ROLE_ALIASES[role].some(
+  if (isPackageJsonSource(source)) {
+    if (role !== 'typecheck') return name === role;
+    return (
+      PACKAGE_JSON_TYPECHECK_NAMES.has(lower) ||
+      matchesAlias(lower, PACKAGE_JSON_TYPECHECK_PREFIXES, true)
+    );
+  }
+  return matchesAlias(lower, ROLE_ALIASES[role], PREFIX_ROLES.has(role));
+}
+
+function matchesAlias(
+  lower: string,
+  aliases: readonly string[],
+  prefixed: boolean,
+): boolean {
+  return aliases.some(
     (alias) =>
       lower === alias ||
-      (PREFIX_ROLES.has(role) &&
+      (prefixed &&
         (lower.startsWith(`${alias}-`) ||
           lower.startsWith(`${alias}_`) ||
           lower.startsWith(`${alias}:`))),

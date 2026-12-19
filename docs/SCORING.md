@@ -184,8 +184,11 @@ Commands are read from root `package.json` scripts, a `Makefile`, `justfile`, `T
 sessions. When there is no root `package.json`, nested ones (for example
 `frontend/package.json`) are read. Task runners accept aliases (`fmt` → format, `vet`/`clippy` →
 lint, `type-check`/`tsc`/`types`/`mypy`/`pyright` → typecheck, `run`/`serve`/`start`/`watch` → dev,
-`compile` → build) and prefixed names such as `test-unit`. `package.json` scripts accept them only
-for typecheck (`type-check`, `tsc`, `typecheck:all`); their other commands need the exact name. In a repository that is only Go and/or Rust, a build command also earns the typecheck
+`compile` → build) and prefixed names such as `test-unit`. `package.json` scripts accept a
+narrower set for typecheck only: `typecheck`, `type-check`, `tsc`, their prefixed forms
+(`typecheck:all`), and `check:types`, `check-types`, or `types:check`. A script such as
+`types:generate` emits declarations and does not count. Other `package.json` commands need the
+exact name. In a repository that is only Go and/or Rust, a build command also earns the typecheck
 points, because the compiler type-checks during the build.
 
 | Command     | Points |

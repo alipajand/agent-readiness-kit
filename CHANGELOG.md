@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Workflow no longer counts declaration-generating `package.json` scripts such as `types:generate` or `types` as a typecheck script, which 1.1.1 did through the shared `types` alias (#66). `package.json` typecheck names are now `typecheck`, `type-check`, `tsc`, their prefixed forms, and `check:types`, `check-types`, or `types:check`. `mypy` and `pyright` count as typecheck commands only in other task runners. Makefile, justfile, and other task runner aliases are unchanged.
+
 ## [1.1.1] - 2026-12-19
 
 ### Fixed
