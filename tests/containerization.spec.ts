@@ -77,12 +77,12 @@ describe('checkContainerization', () => {
     expect(result.findings).toContainEqual({
       status: 'pass',
       message: 'Dockerfile found (1)',
-      files: [path.join('ops', 'api', 'Dockerfile')],
+      files: ['ops/api/Dockerfile'],
     });
     expect(result.findings).toContainEqual({
       status: 'pass',
       message: 'Per-Dockerfile .dockerignore found',
-      files: [path.join('ops', 'api', 'Dockerfile.dockerignore')],
+      files: ['ops/api/Dockerfile.dockerignore'],
     });
     expect(
       result.findings.some((f) => f.message.includes('no .dockerignore')),

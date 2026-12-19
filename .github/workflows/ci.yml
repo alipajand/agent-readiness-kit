@@ -62,8 +62,48 @@ jobs:
           node dist/cli.js --version
           node dist/cli.js audit . --no-history
 
+  pack:
+    name: Pack
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      # One tarball, packed the way the publish workflow packs it, is installed on every platform.
+      - name: Pack
+        run: |
+          mkdir -p "$RUNNER_TEMP/pack"
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/pack"
+
+      - name: Upload the tarball
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-tarball
+          path: ${{ runner.temp }}/pack/*.tgz
+          if-no-files-found: error
+          retention-days: 3
+
   package:
     name: Package (${{ matrix.os }}, Node ${{ matrix.node-version }})
+    needs: pack
     runs-on: ${{ matrix.os }}
 
     strategy:
@@ -90,8 +130,54 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build
-        run: pnpm build
+      # The unit tests touch the filesystem (case, symlinks, permissions, line endings), so they
+      # run on every platform, not only Linux.
+      - name: Test
+        run: pnpm test
 
-      - name: Pack, install with npm and pnpm, run the CLI, and import the library
-        run: node scripts/smoke-pack.mjs
+      - name: Download the tarball
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-tarball
+          path: ${{ runner.temp }}/pack
+
+      - name: Install the tarball with npm and pnpm, run ark, and import the library
+        shell: bash
+        run: |
+          tarball="$(ls "$RUNNER_TEMP"/pack/*.tgz)"
+          node scripts/smoke-pack.mjs --tarball "$tarball" \
+            --audit-out "$RUNNER_TEMP/fixture-audit.json"
+
+      - name: Upload the fixture audit
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fixture-audit-${{ matrix.os }}-node${{ matrix.node-version }}
+          path: ${{ runner.temp }}/fixture-audit.json
+          if-no-files-found: error
+          retention-days: 3
+
+  same-audit-everywhere:
+    name: Same audit on every platform
+    needs: package
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download the fixture audits
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: fixture-audit-*
+          path: audits
+
+      - name: Compare
+        run: |
+          ls audits
+          test "$(ls audits | wc -l)" -eq 6
+          first="$(ls -d audits/* | head -n 1)/fixture-audit.json"
+          status=0
+          for file in audits/*/fixture-audit.json; do
+            if ! diff -u "$first" "$file"; then
+              echo "::error::$file differs from $first"
+              status=1
+            fi
+          done
+          exit $status

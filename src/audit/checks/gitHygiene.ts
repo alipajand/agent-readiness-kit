@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileExists } from '../../fs/fileExists.js';
-import { findFiles } from '../../fs/findFiles.js';
+import { findFiles, relativeToRepo } from '../../fs/findFiles.js';
 import {
   detectEcosystems,
   type DetectedEcosystems,
@@ -144,11 +144,11 @@ export async function checkGitHygiene(
       findings.push({
         status: 'pass',
         message: 'Husky hooks directory found',
-        files: huskyFiles.map((f) => path.relative(repoPath, f)).slice(0, 3),
+        files: huskyFiles.map((f) => relativeToRepo(repoPath, f)).slice(0, 3),
       });
     } else if (hookConfigs.length > 0) {
       score += 1;
-      const rel = path.relative(repoPath, hookConfigs[0]);
+      const rel = relativeToRepo(repoPath, hookConfigs[0]);
       findings.push({
         status: 'pass',
         message: `Git hooks configured: ${rel}`,
@@ -209,7 +209,7 @@ export async function checkGitHygiene(
       foundRelease ??
       (changesetDir
         ? '.changeset/config.json'
-        : path.relative(repoPath, semRelConfig[0]));
+        : relativeToRepo(repoPath, semRelConfig[0]));
     findings.push({
       status: 'pass',
       message: `Release automation config found: ${label}`,

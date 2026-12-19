@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileExists, dirExists } from '../../fs/fileExists.js';
-import { findFiles } from '../../fs/findFiles.js';
+import { findFiles, relativeToRepo } from '../../fs/findFiles.js';
 import { readTextFile } from '../../fs/readTextFile.js';
 import {
   detectEcosystems,
@@ -125,7 +125,7 @@ export async function checkDependencies(
     findings.push({
       status: 'pass',
       message: 'Renovate config found',
-      files: renovateFiles.map((f) => path.relative(repoPath, f)).slice(0, 3),
+      files: renovateFiles.map((f) => relativeToRepo(repoPath, f)).slice(0, 3),
     });
   } else {
     findings.push({

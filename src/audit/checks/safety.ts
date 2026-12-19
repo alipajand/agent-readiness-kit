@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileExists, dirExists } from '../../fs/fileExists.js';
-import { findFiles } from '../../fs/findFiles.js';
+import { findFiles, relativeToRepo } from '../../fs/findFiles.js';
 import { readTextFile } from '../../fs/readTextFile.js';
 import { isRealpathWithin } from '../../fs/safePath.js';
 import type { CategoryResult, Finding } from '../../types.js';
@@ -150,7 +150,7 @@ export async function checkSafety(repoPath: string): Promise<CategoryResult> {
   for (const file of docCandidates.slice(0, 30)) {
     if (await fileMentionsSafety(file)) {
       keywordHits++;
-      keywordFiles.push(path.relative(repoPath, file));
+      keywordFiles.push(relativeToRepo(repoPath, file));
     }
   }
 

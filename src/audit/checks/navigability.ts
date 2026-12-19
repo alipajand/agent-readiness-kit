@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileExists, dirExists } from '../../fs/fileExists.js';
-import { findFiles } from '../../fs/findFiles.js';
+import { findFiles, relativeToRepo } from '../../fs/findFiles.js';
 import type { CategoryResult, Finding } from '../../types.js';
 
 const MAX_SCORE = 10;
@@ -71,11 +71,11 @@ export async function checkNavigability(
   for (const { pattern, label, points } of PRIMARY_NAV_GLOBS) {
     const matches = await findFiles(repoPath, pattern);
     const newMatches = matches.filter(
-      (f) => !scoredDocGlobs.has(path.relative(repoPath, f)),
+      (f) => !scoredDocGlobs.has(relativeToRepo(repoPath, f)),
     );
     if (newMatches.length > 0) {
       score += points;
-      const rels = newMatches.map((f) => path.relative(repoPath, f));
+      const rels = newMatches.map((f) => relativeToRepo(repoPath, f));
       rels.forEach((r) => scoredDocGlobs.add(r));
       findings.push({
         status: 'pass',
@@ -95,7 +95,7 @@ export async function checkNavigability(
     findings.push({
       status: 'pass',
       message: 'OpenAPI spec found',
-      files: openApi.map((f) => path.relative(repoPath, f)).slice(0, 5),
+      files: openApi.map((f) => relativeToRepo(repoPath, f)).slice(0, 5),
     });
   }
 
@@ -110,7 +110,7 @@ export async function checkNavigability(
     findings.push({
       status: 'pass',
       message: 'Typed route constants or route modules found',
-      files: routeConstants.map((f) => path.relative(repoPath, f)).slice(0, 5),
+      files: routeConstants.map((f) => relativeToRepo(repoPath, f)).slice(0, 5),
     });
   }
 
@@ -126,8 +126,8 @@ export async function checkNavigability(
       foundFeatureDir = true;
       findings.push({
         status: 'pass',
-        message: `Feature/module directory: ${path.relative(repoPath, dir)}`,
-        files: [path.relative(repoPath, dir)],
+        message: `Feature/module directory: ${relativeToRepo(repoPath, dir)}`,
+        files: [relativeToRepo(repoPath, dir)],
       });
       break;
     }
@@ -141,11 +141,10 @@ export async function checkNavigability(
     );
     if (appFeatureDirMatches.length > 0) {
       score += 2;
-      const exampleRel = path
-        .dirname(path.relative(repoPath, appFeatureDirMatches[0]))
-        .split(path.sep)
+      const exampleRel = relativeToRepo(repoPath, appFeatureDirMatches[0])
+        .split('/')
         .slice(0, 3)
-        .join(path.sep);
+        .join('/');
       findings.push({
         status: 'pass',
         message: `Feature/module directory (monorepo): ${exampleRel}`,

@@ -123,4 +123,32 @@ describe('checkNavigability', () => {
     expect(result.score).toBe(10);
     expect(result.maxScore).toBe(10);
   });
+
+  it('counts docs/API.md once although the nested API glob also matches it', async () => {
+    // On Windows the glob match was compared as docs\API.md against the
+    // fixed name docs/API.md, so the same file scored twice.
+    await mkdir(path.join(repoPath, 'docs'), { recursive: true });
+    await writeFile(path.join(repoPath, 'docs/API.md'), '# API\n');
+
+    const result = await checkNavigability(repoPath);
+    expect(result.score).toBe(2);
+    expect(
+      result.findings.filter((f) => f.files?.includes('docs/API.md')),
+    ).toHaveLength(1);
+  });
+
+  it('reports a monorepo feature directory with forward slashes', async () => {
+    await mkdir(path.join(repoPath, 'apps', 'web', 'features', 'cart'), {
+      recursive: true,
+    });
+    await writeFile(
+      path.join(repoPath, 'apps', 'web', 'features', 'cart', 'index.ts'),
+      'export {};\n',
+    );
+
+    const result = await checkNavigability(repoPath);
+    expect(
+      result.findings.find((f) => f.message.includes('(monorepo)'))?.files,
+    ).toEqual(['apps/web/features']);
+  });
 });

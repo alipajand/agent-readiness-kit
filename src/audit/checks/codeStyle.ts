@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileExists } from '../../fs/fileExists.js';
-import { findFiles } from '../../fs/findFiles.js';
+import { findFiles, relativeToRepo } from '../../fs/findFiles.js';
 import {
   detectEcosystems,
   findInRepo,
@@ -132,7 +132,7 @@ export async function checkCodeStyle(
     findings.push({
       status: 'pass',
       message: 'Biome config found (lint + format)',
-      files: biomeFiles.map((f) => path.relative(repoPath, f)).slice(0, 3),
+      files: biomeFiles.map((f) => relativeToRepo(repoPath, f)).slice(0, 3),
     });
   }
 

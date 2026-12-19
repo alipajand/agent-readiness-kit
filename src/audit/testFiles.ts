@@ -1,5 +1,4 @@
-import path from 'node:path';
-import { findFiles } from '../fs/findFiles.js';
+import { findFiles, relativeToRepo } from '../fs/findFiles.js';
 import { readTextFile } from '../fs/readTextFile.js';
 
 const JS_EXT = '{js,jsx,mjs,cjs,ts,tsx,mts,cts}';
@@ -137,7 +136,7 @@ export async function findTestFiles(repoPath: string): Promise<TestFileScan> {
   let hasCargo = false;
   const rustSources: string[] = [];
   for (const file of found) {
-    const rel = path.relative(repoPath, file).split(path.sep).join('/');
+    const rel = relativeToRepo(repoPath, file);
     const parts = rel.split('/');
     const base = parts[parts.length - 1];
     const dirs = parts.slice(0, -1);
