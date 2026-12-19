@@ -14,6 +14,8 @@ async function put(root: string, rel: string, content = ''): Promise<void> {
   await writeFile(path.join(root, rel), content);
 }
 
+const NEXT_PKG = JSON.stringify({ dependencies: { next: '15.0.0' } });
+
 const messages = (r: { findings: { message: string }[] }) =>
   r.findings.map((f) => f.message);
 
@@ -27,7 +29,7 @@ describe('framework and workspace layouts (navigability)', () => {
   });
 
   it('recognises a Next.js App Router project in src/app', async () => {
-    await put(repo, 'package.json', '{}');
+    await put(repo, 'package.json', NEXT_PKG);
     await put(repo, 'src/app/layout.tsx');
     await put(repo, 'src/app/(marketing)/page.tsx');
     await put(repo, 'src/components/Button.tsx');
@@ -40,6 +42,7 @@ describe('framework and workspace layouts (navigability)', () => {
 
   it('recognises root app/ route folders', async () => {
     await put(repo, 'package.json', '{}');
+    await put(repo, 'next.config.ts', 'export default {};');
     await put(repo, 'app/page.tsx');
     await put(repo, 'app/product/[handle]/page.tsx');
     const result = await checkNavigability(repo);
@@ -109,7 +112,7 @@ describe('framework and workspace layouts (navigability)', () => {
   });
 
   it('looks for layouts inside a project folder', async () => {
-    await put(repo, 'frontend/package.json', '{}');
+    await put(repo, 'frontend/package.json', NEXT_PKG);
     await put(repo, 'frontend/src/app/page.tsx');
     const result = await checkNavigability(repo);
     expect(messages(result)).toContain(
@@ -117,8 +120,14 @@ describe('framework and workspace layouts (navigability)', () => {
     );
   });
 
-  it('gives one extra point for a second distinct layout', async () => {
+  it('does not call app/ route files Next.js without a Next.js signal', async () => {
     await put(repo, 'package.json', '{}');
+    await put(repo, 'src/app/layout.ts');
+    expect((await checkNavigability(repo)).score).toBe(0);
+  });
+
+  it('gives one extra point for a second distinct layout', async () => {
+    await put(repo, 'package.json', NEXT_PKG);
     await put(repo, 'app/page.tsx');
     await put(repo, 'packages/a/package.json', '{}');
     await put(repo, 'packages/b/package.json', '{}');

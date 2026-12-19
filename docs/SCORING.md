@@ -290,7 +290,8 @@ MCP server (`enableAllProjectMcpServers`) get a warning without a deduction.
 | A second, different recognised layout                       |      1 |
 
 Recognised module layouts, at the root or in a top-level project folder: Next.js App Router route
-folders (`app/` or `src/app/` with `page`, `layout`, or `route` files), two or more workspace
+folders (`app/` or `src/app/` with `page`, `layout`, or `route` files, in a folder with a
+`next.config.*` file or a `next` dependency), two or more workspace
 packages in `packages/*`, `apps/*`, `modules/*`, `libs/*`, or `services/*`, Go `cmd/` with
 `internal/` or `pkg/`, a Rust `[workspace]` with two or more member crates, and a Python package in
 `src/<pkg>/` or a top-level package with two or more subpackages (not `tests/`, `docs/`, or

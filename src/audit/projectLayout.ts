@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { escapePath } from 'tinyglobby';
 import { findFiles } from '../fs/findFiles.js';
 import {
   ECOSYSTEM_SCAN_IGNORE,
@@ -7,6 +8,7 @@ import {
 import {
   hasTomlTable,
   readRoot,
+  readRootJson,
   repoFileExists,
   tomlTables,
 } from './projectFiles.js';
@@ -51,11 +53,7 @@ export function projectRoots(ecosystems: DetectedEcosystems): string[] {
 }
 
 function under(root: string, pattern: string): string {
-  return root === '' ? pattern : `${escapeGlob(root)}/${pattern}`;
-}
-
-function escapeGlob(segment: string): string {
-  return segment.replace(/[*?[\]{}()!@+\\]/g, '\\$&');
+  return root === '' ? pattern : `${escapePath(root)}/${pattern}`;
 }
 
 export type ReadmeLocation = {
@@ -207,10 +205,12 @@ export async function detectModuleLayouts(
   for (const root of roots) {
     const prefix = root === '' ? '' : `${root}/`;
 
-    const appRoutes = await find(repoPath, [
-      under(root, `app/**/${NEXT_ROUTE_FILES}`),
-      under(root, `src/app/**/${NEXT_ROUTE_FILES}`),
-    ]);
+    const appRoutes = (await usesNext(repoPath, prefix))
+      ? await find(repoPath, [
+          under(root, `app/**/${NEXT_ROUTE_FILES}`),
+          under(root, `src/app/**/${NEXT_ROUTE_FILES}`),
+        ])
+      : [];
     if (appRoutes.length > 0) {
       const dir = appRoutes[0].startsWith(`${prefix}src/app/`)
         ? `${prefix}src/app`
@@ -320,6 +320,26 @@ export async function detectModuleLayouts(
     }
   }
   return layouts;
+}
+
+type PackageJson = {
+  dependencies?: Record<string, unknown>;
+  devDependencies?: Record<string, unknown>;
+};
+
+/** A `next.config.*` file or a `next` dependency in the folder's package.json. */
+async function usesNext(repoPath: string, prefix: string): Promise<boolean> {
+  const configs = await find(
+    repoPath,
+    [`${escapePath(prefix)}next.config.{js,mjs,cjs,ts,mts}`],
+    prefix ? 2 : 1,
+  );
+  if (configs.length > 0) return true;
+  const pkg = await readRootJson<PackageJson>(
+    repoPath,
+    `${prefix}package.json`,
+  );
+  return Boolean(pkg?.dependencies?.next ?? pkg?.devDependencies?.next);
 }
 
 /** Markdown, MDX, and reStructuredText files under `docs/` of each root. */
