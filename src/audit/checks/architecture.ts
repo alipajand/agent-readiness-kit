@@ -1,11 +1,19 @@
 import path from 'node:path';
-import { fileExists, dirExists } from '../../fs/fileExists.js';
+import { dirExists } from '../../fs/fileExists.js';
 import {
   containsPlaceholderContent,
   PLACEHOLDER_WARNING,
 } from '../placeholderDetection.js';
 import { readRoot, readRootJson } from '../projectFiles.js';
 import { findWorkspaceConfig } from './dependencies.js';
+import { detectEcosystems, type DetectedEcosystems } from '../ecosystems.js';
+import {
+  describeReadme,
+  findArchitectureDocs,
+  findDecisionRecords,
+  findReadme,
+  projectRoots,
+} from '../projectLayout.js';
 import type { CategoryResult, Finding } from '../../types.js';
 
 const MAX_SCORE = 15;
@@ -16,18 +24,20 @@ type PackageJson = {
 
 export async function checkArchitecture(
   repoPath: string,
+  detected?: DetectedEcosystems,
 ): Promise<CategoryResult> {
   const findings: Finding[] = [];
   let score = 0;
+  const ecosystems = detected ?? (await detectEcosystems(repoPath));
+  const roots = projectRoots(ecosystems);
 
-  const readme = path.join(repoPath, 'README.md');
-  const hasReadme = await fileExists(readme);
-  if (hasReadme) {
+  const readme = await findReadme(repoPath, ecosystems);
+  if (readme) {
     score += 5;
     findings.push({
       status: 'pass',
-      message: 'README.md found',
-      files: ['README.md'],
+      message: describeReadme(readme),
+      files: [readme.rel],
     });
   } else {
     findings.push({
@@ -36,20 +46,16 @@ export async function checkArchitecture(
     });
   }
 
-  const archPaths = ['docs/ARCHITECTURE.md', 'docs/architecture.md'];
   let hasArchDoc = false;
-  let archDocRel: string | null = null;
-  for (const rel of archPaths) {
-    if (await fileExists(path.join(repoPath, rel))) {
-      hasArchDoc = true;
-      archDocRel = rel;
-      findings.push({
-        status: 'pass',
-        message: `Architecture doc: ${rel}`,
-        files: [rel],
-      });
-      break;
-    }
+  const archDocs = await findArchitectureDocs(repoPath, roots);
+  const archDocRel = archDocs[0] ?? null;
+  if (archDocRel) {
+    hasArchDoc = true;
+    findings.push({
+      status: 'pass',
+      message: `Architecture doc: ${archDocRel}`,
+      files: archDocs.slice(0, 5),
+    });
   }
 
   if (
@@ -63,17 +69,25 @@ export async function checkArchitecture(
     });
   }
 
-  const adrDirs = ['docs/adr', 'docs/decisions'];
-  for (const rel of adrDirs) {
-    if (await dirExists(path.join(repoPath, rel))) {
-      hasArchDoc = true;
-      findings.push({
-        status: 'pass',
-        message: `ADR/decisions directory: ${rel}`,
-        files: [rel],
-      });
-      break;
+  // An empty docs/adr or docs/decisions folder still counts, as before.
+  const decisions = await findDecisionRecords(repoPath, roots);
+  for (const rel of ['docs/adr', 'docs/decisions']) {
+    if (
+      !decisions.includes(rel) &&
+      (await dirExists(path.join(repoPath, rel)))
+    ) {
+      decisions.unshift(rel);
     }
+  }
+  if (decisions.length > 0) {
+    hasArchDoc = true;
+    findings.push({
+      status: 'pass',
+      message: /\.(?:md|mdx|rst)$/.test(decisions[0])
+        ? `Decision record: ${decisions[0]}`
+        : `ADR/decisions directory: ${decisions[0]}`,
+      files: decisions.slice(0, 5),
+    });
   }
 
   if (hasArchDoc) {

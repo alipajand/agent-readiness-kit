@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Architecture, navigability, and documentation recognise common repository layouts instead of only this repository's own (#62). Scores go up for repositories that already had these files; no signal was removed.
+  - Architecture finds `ARCHITECTURE.md` at the root, `docs/**` files with "architecture" in the name or inside an `architecture/` folder, project layout guides (`docs/project-layout.md`), and decision records in `adr/`, `decisions/`, or `rfcs/` folders under `docs/`, `doc/`, `dev-docs/`, or the root, or `docs/**/*decision*` files.
+  - The README can be `.github/README.md` or `docs/README.md` (what GitHub shows), the README of a project that lives in a single top-level folder (`frontend/README.md`), or `profile/README.md` in an organization `.github` repository with no code.
+  - Navigability gives 3 points for a recognised module layout and 1 more for a second one: Next.js App Router route folders, `packages/*`/`apps/*`/`modules/*` workspaces, Go `cmd/` with `internal/` or `pkg/`, Rust workspaces, and Python `src/<pkg>` or packages with subpackages. Before, a Next.js, Go, Rust, or Python project scored 0/10 with "no module layout detected".
+  - Documentation gives 2 points for three or more pages under `docs/`, and counts `CHANGES`, `HISTORY`, `NEWS`, release-note files, `docs/**` release notes, and per-package changelogs as a changelog.
+  - Fixture, example, dependency, and build directories are skipped for all of these.
+
 ### Fixed
 
 - Workflow no longer counts declaration-generating `package.json` scripts such as `types:generate` or `types` as a typecheck script, which 1.1.1 did through the shared `types` alias (#66). `package.json` typecheck names are now `typecheck`, `type-check`, `tsc`, their prefixed forms, and `check:types`, `check-types`, or `types:check`. `mypy` and `pyright` count as typecheck commands only in other task runners. Makefile, justfile, and other task runner aliases are unchanged.
