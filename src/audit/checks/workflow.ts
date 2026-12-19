@@ -103,18 +103,60 @@ export function commandFillsRole(
   return matchesAlias(lower, ROLE_ALIASES[role], PREFIX_ROLES.has(role));
 }
 
+/** Python type checkers that count when they are the command a segment runs. */
+const PYTHON_CHECKERS = new Set(['mypy', 'pyright', 'basedpyright']);
+
+/**
+ * The command a script segment runs, after environment assignments and
+ * runner prefixes: `npx`, `bunx`, `pnpm exec`, `yarn`, `uv run`,
+ * `poetry run`, `pipenv run`, `pdm run`, `hatch run`, and `python -m`. Flags
+ * between a prefix and the command (`uv run --frozen mypy`) are skipped.
+ */
+function commandWords(words: string[]): string[] {
+  let rest = words.filter((w) => w !== '');
+  for (;;) {
+    while (rest.length > 0 && /^[A-Za-z_][A-Za-z0-9_]*=/.test(rest[0])) {
+      rest = rest.slice(1);
+    }
+    const [first, second] = rest;
+    let drop = 0;
+    if (first === 'npx' || first === 'bunx' || first === 'yarn') drop = 1;
+    else if (first === 'pnpm' && second === 'exec') drop = 2;
+    else if (
+      ['uv', 'poetry', 'pipenv', 'pdm', 'hatch'].includes(first) &&
+      second === 'run'
+    ) {
+      drop = 2;
+    } else if (
+      /^python(?:3(?:\.\d+)?)?$/.test(first ?? '') &&
+      second === '-m'
+    ) {
+      drop = 2;
+    }
+    if (drop === 0) return rest;
+    rest = rest.slice(drop);
+    while (rest.length > 0 && rest[0].startsWith('-')) rest = rest.slice(1);
+  }
+}
+
 /**
  * True when an npm script body runs a type checker without emitting files:
- * `tsc` or `vue-tsc` with `--noEmit` (and not `--emitDeclarationOnly`), or
- * `svelte-check`. Each `&&`, `||`, `;`, or `|` segment is checked on its own,
- * so `tsc --emitDeclarationOnly && tsc --noEmit` counts and
- * `tsc -p . && eslint --noEmit` does not.
+ * `tsc` or `vue-tsc` with `--noEmit` (and not `--emitDeclarationOnly`),
+ * `svelte-check`, or a Python checker run as the command (`mypy`, `pyright`,
+ * `basedpyright`, `pyre check`, also through `uv run`, `poetry run`,
+ * `python -m`, or `npx`). Each `&&`, `||`, `;`, or `|` segment is checked on
+ * its own, so `tsc --emitDeclarationOnly && tsc --noEmit` counts,
+ * `tsc -p . && eslint --noEmit` does not, and `pip install mypy` does not.
  */
 export function runsTypecheck(body: string): boolean {
   for (const segment of body.split(/&&|\|\||[;|]/)) {
     const words = segment.trim().split(/\s+/);
     const tool = (w: string) => w.split('/').pop() ?? w;
     if (words.some((w) => tool(w) === 'svelte-check')) return true;
+    const command = commandWords(words);
+    const name = command.length > 0 ? tool(command[0]) : '';
+    if (PYTHON_CHECKERS.has(name)) return true;
+    if (name === 'pyre' && command[1] === 'check') return true;
     const compiles = words.some(
       (w) => tool(w) === 'tsc' || tool(w) === 'vue-tsc',
     );

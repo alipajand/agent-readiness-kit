@@ -217,7 +217,9 @@ lint, `type-check`/`tsc`/`types`/`mypy`/`pyright` → typecheck, `run`/`serve`/`
 narrower set for typecheck only: a script named `typecheck` or `type-check` (or a prefixed form
 such as `typecheck:all`), or exactly `tsc`, `check:types`, `check-types`, or `types:check`; or
 any other script, not named for another role, whose command runs `tsc` or `vue-tsc` with
-`--noEmit` (and not `--emitDeclarationOnly`) or runs `svelte-check` (`"types": "tsc --noEmit"`,
+`--noEmit` (and not `--emitDeclarationOnly`), runs `svelte-check`, or runs `mypy`, `pyright`,
+`basedpyright`, or `pyre check` as its command (also through `uv run`, `poetry run`, `python -m`,
+or `npx`) (`"types": "tsc --noEmit"`,
 `"tsc:check": "tsc --noEmit -p ."`). Scripts that generate or emit types, such as
 `"types:generate": "openapi-typescript …"` or `"types": "tsc --emitDeclarationOnly"`, and
 `tsc-alias` do not count. Other `package.json` commands need the exact name. In a repository that is only Go and/or Rust, a build command also earns the typecheck

@@ -146,6 +146,32 @@ describe('checkWorkflow', () => {
     }
   });
 
+  it('counts package.json scripts that run a Python type checker', async () => {
+    for (const scripts of [
+      { pyright: 'pyright' },
+      { mypy: 'mypy .' },
+      { 'typecheck:py': 'uv run mypy src' },
+      { 'check:py': 'poetry run --no-ansi pyright src' },
+      { 'lint:types': 'python -m mypy pkg && echo done' },
+      { 'types:py': 'npx --yes basedpyright' },
+      { pyre: 'pyre check' },
+    ]) {
+      await writePackageJson(repoPath, scripts);
+      expect((await checkWorkflow(repoPath)).score).toBe(3);
+    }
+  });
+
+  it('does not count installing or mentioning a Python type checker', async () => {
+    for (const scripts of [
+      { 'mypy-install': 'pip install mypy' },
+      { 'setup:types': 'uv pip install pyright' },
+      { 'pyre-init': 'pyre init' },
+    ]) {
+      await writePackageJson(repoPath, scripts);
+      expect((await checkWorkflow(repoPath)).score).toBe(0);
+    }
+  });
+
   it('does not count scripts that emit or generate types', async () => {
     for (const scripts of [
       { types: 'tsc --emitDeclarationOnly' },
