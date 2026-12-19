@@ -320,11 +320,13 @@ Expected `.gitignore` entries are `.env`, `.DS_Store`, and the entries of each d
 
 ### Containerization (max 5)
 
-| Signal                               | Points |
-| ------------------------------------ | -----: |
-| `Dockerfile` present                 |      2 |
-| `docker-compose.yml` / `compose.yml` |      2 |
-| `.dockerignore`                      |      1 |
+| Signal                                                                         | Points |
+| ------------------------------------------------------------------------------ | -----: |
+| `Dockerfile` present                                                           |      2 |
+| `docker-compose.yml` / `compose.yml`                                           |      2 |
+| Root `.dockerignore`, or a `<Dockerfile>.dockerignore` beside every Dockerfile |      1 |
+
+`*.dockerignore` files are never counted as Dockerfiles.
 
 ### IDE configuration (max 5)
 
