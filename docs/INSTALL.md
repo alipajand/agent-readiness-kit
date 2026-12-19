@@ -5,7 +5,7 @@
 you this tool and runs someone else's code.
 
 Until then, run a release from GitHub. npm builds the CLI when it fetches it. Pin the release's
-commit SHA, because tags can be moved: `35a197b7b240fb2e0d6657d8192c4101b2b4866e` is `v1.1.1`.
+commit SHA, because tags can be moved: `d7c8ee35a1b07a1245d025679e5526a5ef614b4e` is `v1.2.0`.
 
 ## Requirements
 
@@ -17,7 +17,7 @@ commit SHA, because tags can be moved: `35a197b7b240fb2e0d6657d8192c4101b2b4866e
 
 ```bash
 npx --yes --allow-git=all \
-  --package=github:alipajand/agent-readiness-kit#35a197b7b240fb2e0d6657d8192c4101b2b4866e \
+  --package=github:alipajand/agent-readiness-kit#d7c8ee35a1b07a1245d025679e5526a5ef614b4e \
   -- ark audit
 ```
 
@@ -31,7 +31,7 @@ Prefer `npx`. On npm 11, a global install from git fails while building the CLI:
 `tsc: command not found`. On npm 12 it works:
 
 ```bash
-npm install -g --allow-git=all github:alipajand/agent-readiness-kit#35a197b7b240fb2e0d6657d8192c4101b2b4866e
+npm install -g --allow-git=all github:alipajand/agent-readiness-kit#d7c8ee35a1b07a1245d025679e5526a5ef614b4e
 ark audit
 ```
 
@@ -42,13 +42,13 @@ pnpm 11 and later refuse to build a git package that is not allowed in `pnpm-wor
 
 ```yaml
 allowBuilds:
-  '@alipajand/agent-readiness-kit@https://codeload.github.com/alipajand/agent-readiness-kit/tar.gz/35a197b7b240fb2e0d6657d8192c4101b2b4866e': true
+  '@alipajand/agent-readiness-kit@https://codeload.github.com/alipajand/agent-readiness-kit/tar.gz/d7c8ee35a1b07a1245d025679e5526a5ef614b4e': true
 ```
 
 Then add the package and run it:
 
 ```bash
-pnpm add -D github:alipajand/agent-readiness-kit#35a197b7b240fb2e0d6657d8192c4101b2b4866e
+pnpm add -D github:alipajand/agent-readiness-kit#d7c8ee35a1b07a1245d025679e5526a5ef614b4e
 pnpm ark audit
 ```
 
@@ -58,7 +58,7 @@ pnpm ark audit
 - uses: actions/setup-node@v7
   with:
     node-version: 24
-- run: npx --yes --allow-git=all --package=github:alipajand/agent-readiness-kit#35a197b7b240fb2e0d6657d8192c4101b2b4866e -- ark audit --min-score 70
+- run: npx --yes --allow-git=all --package=github:alipajand/agent-readiness-kit#d7c8ee35a1b07a1245d025679e5526a5ef614b4e -- ark audit --min-score 70
 ```
 
 [agent-readiness-action](https://github.com/alipajand/agent-readiness-action) bundles the same engine
