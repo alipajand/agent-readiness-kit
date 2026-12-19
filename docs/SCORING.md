@@ -186,8 +186,8 @@ count as Claude context but are not treated as a replacement for a root
 | Workspaces in `package.json`, `go.work`, Cargo `[workspace]`, or `[tool.uv.workspace]` |      2 |
 
 **README.** The root `README.md`, or the file GitHub shows in its place: `.github/README.md` or
-`docs/README.md`. When the only project manifests are in one top-level folder (for example
-`frontend/package.json`), that folder's `README.md` counts. In a repository with no detected
+`docs/README.md`. When the root has no project manifest and the only manifests are in one
+top-level folder (for example `frontend/package.json`), that folder's `README.md` counts. In a repository with no detected
 ecosystem, `profile/README.md` counts, because an organization's `.github` repository shows it on
 the organization page. With several project folders and no root README, the README is still
 reported missing.
@@ -196,10 +196,12 @@ reported missing.
 its name (`docs/plan/05-architecture.md`) or inside a `docs/**/architecture/` folder, and
 `docs/**` project layout or structure guides (`docs/project-layout.md`). **Decision records:**
 Markdown, MDX, or reStructuredText files in an `adr/`, `adrs/`, `decisions/`, `decision-records/`,
-or `rfcs/` folder under `docs/`, `doc/`, `dev-docs/`, or the root, or a `docs/**` file with
-"decision" in its name. An empty `docs/adr` or `docs/decisions` folder still counts. Each of these
+or `rfcs/` folder under `docs/`, `doc/`, `dev-docs/`, or the root, or a `docs/**` decision log
+whose name contains `decisions`, `decision-record`, or `decision-log` (`docs/decision-tree.md`
+does not count). An empty `docs/adr` or `docs/decisions` folder still counts. Each of these
 is also looked for inside top-level project folders (`ui/docs/ARCHITECTURE.md`). Fixture, example,
-dependency, and build directories are skipped.
+dependency, and build directories are skipped. File names are matched with their exact case on
+every platform, as for other fixed names since 1.1.0.
 
 ### Developer workflow clarity (max 15)
 
@@ -209,9 +211,9 @@ sessions. When there is no root `package.json`, nested ones (for example
 `frontend/package.json`) are read. Task runners accept aliases (`fmt` → format, `vet`/`clippy` →
 lint, `type-check`/`tsc`/`types`/`mypy`/`pyright` → typecheck, `run`/`serve`/`start`/`watch` → dev,
 `compile` → build) and prefixed names such as `test-unit`. `package.json` scripts accept a
-narrower set for typecheck only: `typecheck`, `type-check`, `tsc`, their prefixed forms
-(`typecheck:all`), and `check:types`, `check-types`, or `types:check`. A script such as
-`types:generate` emits declarations and does not count. Other `package.json` commands need the
+narrower set for typecheck only: `typecheck` and `type-check` with their prefixed forms
+(`typecheck:all`), and exactly `tsc`, `check:types`, `check-types`, or `types:check`. Scripts such
+as `types:generate` (emits declarations) and `tsc-alias` (rewrites paths) do not count. Other `package.json` commands need the
 exact name. In a repository that is only Go and/or Rust, a build command also earns the typecheck
 points, because the compiler type-checks during the build.
 
@@ -350,7 +352,8 @@ Changelogs: `CHANGELOG.md`, `CHANGELOG`, `CHANGES`, `HISTORY`, `NEWS`, `RELEASES
 `RELEASE_NOTES.md`, or `release-notes.md` at the root; changelog, history, or release-note pages or
 folders under `docs/` (`docs/source/release/`); or per-package `CHANGELOG.md` files in
 `packages/*`, `apps/*`, `crates/*`, or `modules/*` (as Changesets writes them). Documentation pages
-are `.md`, `.mdx`, and `.rst` files under `docs/` or a top-level project folder's `docs/`.
+are `.md`, `.mdx`, and `.rst` files under `docs/` or a top-level project folder's `docs/`, except
+`docs/prompts/`, which is scored under prompt assets.
 
 ### Git hygiene (max 10)
 

@@ -1,8 +1,9 @@
 import path from 'node:path';
 import { fileExists } from '../../fs/fileExists.js';
-import { readRoot } from '../projectFiles.js';
+import { readRoot, repoFileExists } from '../projectFiles.js';
 import { detectEcosystems, type DetectedEcosystems } from '../ecosystems.js';
 import {
+  docsFolderOf,
   findChangelogs,
   findDocsFiles,
   findReadme,
@@ -96,7 +97,7 @@ export async function checkDocumentation(
   ];
   let foundContributing: string | null = null;
   for (const rel of contributingPaths) {
-    if (await fileExists(path.join(repoPath, rel))) {
+    if (await repoFileExists(repoPath, rel)) {
       foundContributing = rel;
       break;
     }
@@ -130,11 +131,7 @@ export async function checkDocumentation(
   const docsPages = await findDocsFiles(repoPath, roots);
   if (docsPages.length >= MIN_DOCS_PAGES) {
     score += DOCS_DIR_POINTS;
-    const dirs = [
-      ...new Set(
-        docsPages.map((p) => p.slice(0, p.indexOf('docs/') + 'docs'.length)),
-      ),
-    ];
+    const dirs = [...new Set(docsPages.map(docsFolderOf))];
     findings.push({
       status: 'pass',
       message: `Documentation pages: ${docsPages.length} in ${dirs.map((d) => `${d}/`).join(', ')}`,

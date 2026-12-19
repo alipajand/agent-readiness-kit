@@ -58,13 +58,15 @@ const PREFIX_ROLES = new Set<Role>([
  * package.json script names that fill the typecheck role. Narrower than
  * `ROLE_ALIASES.typecheck`: npm scripts such as `types:generate` or
  * `types:build` emit declarations and check nothing, so `types` is left out.
- * `typecheck`, `type-check`, and `tsc` also match prefixed names
- * (`typecheck:watch`); the `check:types` forms match exactly. Other npm
+ * `typecheck` and `type-check` also match prefixed names (`typecheck:watch`);
+ * `tsc` and the `check:types` forms match exactly, so `tsc-alias`, a path
+ * rewriting tool, does not count. Other npm
  * scripts keep their exact names (`start` is not `dev`, `test:unit` is not
  * `test`).
  */
-const PACKAGE_JSON_TYPECHECK_PREFIXES = ['typecheck', 'type-check', 'tsc'];
+const PACKAGE_JSON_TYPECHECK_PREFIXES = ['typecheck', 'type-check'];
 const PACKAGE_JSON_TYPECHECK_NAMES = new Set([
+  'tsc',
   'check:types',
   'check-types',
   'types:check',

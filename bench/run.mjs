@@ -12,7 +12,8 @@
 //
 // Options:
 //   --cli <path>      CLI entry to run (default: dist/cli.js)
-//   --cache <dir>     Where clones are kept (default: <tmpdir>/ark-bench-repos)
+//   --cache <dir>     Where clones are kept (default: $XDG_CACHE_HOME or
+//                     ~/.cache, then ark-bench-repos; a per-user folder)
 //   --only <repo>     Run a single corpus entry (owner/name)
 //   --json <file>     Also write the per-repo findings and metrics as JSON
 //   --unlabelled      List findings that have no label
@@ -35,7 +36,12 @@ const rootDir = path.dirname(benchDir);
 function parseArgs(argv) {
   const opts = {
     cli: path.join(rootDir, 'dist', 'cli.js'),
-    cache: path.join(os.tmpdir(), 'ark-bench-repos'),
+    // Per-user, not the shared temp directory: another local user could
+    // otherwise plant clones or a .git/config there first.
+    cache: path.join(
+      process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'),
+      'ark-bench-repos',
+    ),
     only: null,
     json: null,
     unlabelled: false,
@@ -60,12 +66,15 @@ function parseArgs(argv) {
 const SHA = /^[0-9a-f]{40}$/;
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
-function git(args, cwd, noHooks) {
+/** Hooks are never run: git reads them from a path that holds none. */
+const NO_HOOKS = process.platform === 'win32' ? 'NUL' : '/dev/null';
+
+function git(args, cwd) {
   execFileSync(
     'git',
     [
       '-c',
-      `core.hooksPath=${noHooks}`,
+      `core.hooksPath=${NO_HOOKS}`,
       '-c',
       'protocol.file.allow=never',
       '-c',
@@ -95,11 +104,9 @@ function checkout(cache, repo, sha) {
   );
   const marker = path.join(dir, '.git', 'ark-bench-done');
   if (existsSync(marker)) return dir;
-  const noHooks = path.join(cache, '.no-hooks');
-  mkdirSync(noHooks, { recursive: true });
   mkdirSync(dir, { recursive: true });
   // An empty template skips git's sample hooks.
-  git(['init', '--quiet', '--template=', dir], cache, noHooks);
+  git(['init', '--quiet', '--template=', dir], cache);
   git(
     [
       'fetch',
@@ -111,9 +118,8 @@ function checkout(cache, repo, sha) {
       sha,
     ],
     dir,
-    noHooks,
   );
-  git(['checkout', '--quiet', '--detach', 'FETCH_HEAD'], dir, noHooks);
+  git(['checkout', '--quiet', '--detach', 'FETCH_HEAD'], dir);
   writeFileSync(marker, sha);
   return dir;
 }

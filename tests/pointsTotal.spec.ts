@@ -76,7 +76,9 @@ describe('uncapped point totals (#61)', () => {
     expect(markdown).toContain(
       '**Below maximum:** Prompt assets 0/10, Documentation coverage 2/10',
     );
-    expect(formatHtmlReport(result)).toContain('128 / 150 points');
+    const html = formatHtmlReport(result);
+    expect(html).toContain('128 / 150 points');
+    expect(html).toContain('Below maximum: Prompt assets 0/10');
   });
 
   it('shows points but no gap list below 100, where the score already shows gaps', () => {

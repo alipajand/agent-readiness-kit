@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtemp, rm, writeFile, mkdir } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile, mkdir, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { checkArchitecture } from '../src/audit/checks/architecture.js';
@@ -204,6 +204,28 @@ describe('architecture docs and decision records', () => {
     );
   });
 
+  it('does not count a file that only mentions "decision" in its name', async () => {
+    await put(repo, 'docs/decision-tree.md', '# Which API to call');
+    expect((await checkArchitecture(repo)).score).toBe(5);
+  });
+
+  it('does not follow a docs/architecture symlink out of the repository', async () => {
+    const outside = await mkdtemp(path.join(tmpdir(), 'ark-outside-'));
+    try {
+      await put(outside, 'overview.md', '# Elsewhere');
+      await put(outside, 'ARCHITECTURE.md', '# Elsewhere');
+      await mkdir(path.join(repo, 'docs'), { recursive: true });
+      await symlink(outside, path.join(repo, 'docs', 'architecture'));
+      await symlink(
+        path.join(outside, 'ARCHITECTURE.md'),
+        path.join(repo, 'ARCHITECTURE.md'),
+      );
+      expect((await checkArchitecture(repo)).score).toBe(5);
+    } finally {
+      await rm(outside, { recursive: true, force: true });
+    }
+  });
+
   it('still fails without any architecture or decision document', async () => {
     await put(repo, 'docs/guide.md', '# Guide');
     await put(repo, 'tests/fixtures/app/ARCHITECTURE.md', '# fixture');
@@ -254,6 +276,43 @@ describe('READMEs outside the root and docs/ pages', () => {
     expect(arch.score).toBe(0);
     expect(messages(arch)).toContain(
       'README.md not found (required for >5 points)',
+    );
+  });
+
+  it('does not use a subfolder README when the root is a project itself', async () => {
+    await put(repo, 'go.mod', 'module example.com/svc\n');
+    await put(repo, 'web/package.json', '{}');
+    await put(repo, 'web/README.md', '# Create React App');
+    expect((await checkArchitecture(repo)).score).toBe(0);
+  });
+
+  it('escapes glob characters in project folder names', async () => {
+    await put(repo, '[w]/package.json', '{}');
+    await put(repo, 'w/README.md', '# Not the project');
+    expect((await checkArchitecture(repo)).score).toBe(0);
+    await put(repo, '[w]/README.md', '# Project');
+    expect(messages(await checkArchitecture(repo))).toContain(
+      'README found in the project folder: [w]/README.md',
+    );
+  });
+
+  it('does not count docs/prompts/ or ark init scaffolding as docs pages', async () => {
+    await put(repo, 'docs/ARCHITECTURE.md', '# Architecture');
+    await put(repo, 'docs/prompts/QA_AUDIT_PROMPT.md');
+    await put(repo, 'docs/prompts/FEATURE.md');
+    await put(repo, 'docs/prompts/BUGFIX.md');
+    expect(
+      messages(await checkDocumentation(repo)).some((m) =>
+        m.startsWith('Documentation pages'),
+      ),
+    ).toBe(false);
+  });
+
+  it('labels docs pages by the docs folder of their project', async () => {
+    await put(repo, 'apidocs/package.json', '{}');
+    for (const f of ['a', 'b', 'c']) await put(repo, `apidocs/docs/${f}.md`);
+    expect(messages(await checkDocumentation(repo))).toContain(
+      'Documentation pages: 3 in apidocs/docs/',
     );
   });
 

@@ -131,6 +131,13 @@ describe('checkWorkflow', () => {
     ).toBe(true);
   });
 
+  it('does not count tsc-alias as a typecheck script', async () => {
+    await writePackageJson(repoPath, {
+      'tsc-alias': 'tsc-alias -p tsconfig.json',
+    });
+    expect((await checkWorkflow(repoPath)).score).toBe(0);
+  });
+
   it('accepts check:types forms of a package.json typecheck script', async () => {
     for (const name of ['check:types', 'check-types', 'types:check']) {
       await writePackageJson(repoPath, { [name]: 'tsc --noEmit' });

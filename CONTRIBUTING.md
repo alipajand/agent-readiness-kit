@@ -42,7 +42,7 @@ pnpm dev audit
 
 When a change affects what a check detects, run `pnpm build && node bench/run.mjs` before and
 after it. The script clones the repositories in `bench/corpus.json` at pinned commits (shallow,
-hooks disabled; their code is never run) into a temporary directory, audits them, and prints
+hooks disabled; their code is never run) into a per-user cache folder, audits them, and prints
 per-category precision and recall against the manually verified labels in `bench/labels.json`.
 Pass `--cli <path>` to measure another build and `--unlabelled` to list findings that still need a
 label. It needs network access, so it is not part of `pnpm test`; `bench/` is not published.

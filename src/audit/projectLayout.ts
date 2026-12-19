@@ -49,7 +49,17 @@ export function projectRoots(ecosystems: DetectedEcosystems): string[] {
       if (parts.length === 2) folders.add(parts[0]);
     }
   }
-  return ['', ...[...folders].sort()];
+  return ['', ...[...folders].sort().slice(0, MAX_PROJECT_FOLDERS)];
+}
+
+/** Bounds the globs repeated per project folder in very wide repositories. */
+const MAX_PROJECT_FOLDERS = 20;
+
+/** True when a project manifest sits at the repository root. */
+function hasRootManifest(ecosystems: DetectedEcosystems): boolean {
+  return Object.values(ecosystems.manifests).some((list) =>
+    (list ?? []).some((rel) => !rel.includes('/')),
+  );
 }
 
 function under(root: string, pattern: string): string {
@@ -81,8 +91,10 @@ export async function findReadme(
   ] as const) {
     if (await repoFileExists(repoPath, rel)) return { rel, kind };
   }
+  // Only when the root is not a project itself: a Go module at the root with
+  // a `web/README.md` beside it still lacks a README.
   const folders = projectRoots(ecosystems).slice(1);
-  if (folders.length === 1) {
+  if (folders.length === 1 && !hasRootManifest(ecosystems)) {
     const rel = `${folders[0]}/README.md`;
     if (await repoFileExists(repoPath, rel)) return { rel, kind: 'project' };
   }
@@ -144,7 +156,8 @@ const DECISION_DIRS =
 /**
  * Architecture decision records and design proposals: files in an `adr/`,
  * `decisions/`, or `rfcs/` folder under `docs/`, `doc/`, `dev-docs/`, or at
- * the root, and `docs/**` files with "decision" in their name. Returns the
+ * the root, and `docs/**` decision logs (`*decisions*`, `*decision-record*`,
+ * `*decision-log*`; a `decision-tree.md` does not count). Returns the
  * folders (or files) that hold them.
  */
 export async function findDecisionRecords(
@@ -154,7 +167,10 @@ export async function findDecisionRecords(
   const patterns = roots.flatMap((root) => [
     under(root, `{docs,doc,dev-docs}/**/${DECISION_DIRS}/**/*.${DOC_EXT}`),
     under(root, `${DECISION_DIRS}/**/*.${DOC_EXT}`),
-    under(root, `docs/**/*{decision,Decision,DECISION}*.${DOC_EXT}`),
+    under(
+      root,
+      `docs/**/*{decisions,Decisions,DECISIONS,decision-record,decision-log,DECISION_RECORD,DECISION_LOG}*.${DOC_EXT}`,
+    ),
   ]);
   const found = await find(repoPath, patterns);
   const holders = new Set<string>();
@@ -342,15 +358,25 @@ async function usesNext(repoPath: string, prefix: string): Promise<boolean> {
   return Boolean(pkg?.dependencies?.next ?? pkg?.devDependencies?.next);
 }
 
-/** Markdown, MDX, and reStructuredText files under `docs/` of each root. */
+/**
+ * Markdown, MDX, and reStructuredText files under `docs/` of each root.
+ * Prompt templates (`docs/prompts/`) are scored as prompt assets instead, and
+ * are what `ark init` scaffolds, so they are left out.
+ */
 export async function findDocsFiles(
   repoPath: string,
   roots: readonly string[],
 ): Promise<string[]> {
-  return find(
+  const files = await find(
     repoPath,
     roots.map((root) => under(root, `docs/**/*.${DOC_EXT}`)),
   );
+  return files.filter((f) => !/(?:^|\/)docs\/prompts\//.test(f));
+}
+
+/** The `docs` folder a page from `findDocsFiles` belongs to. */
+export function docsFolderOf(rel: string): string {
+  return rel.startsWith('docs/') ? 'docs' : `${rel.split('/')[0]}/docs`;
 }
 
 /**
