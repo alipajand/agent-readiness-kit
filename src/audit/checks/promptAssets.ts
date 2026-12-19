@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { dirExists } from '../../fs/fileExists.js';
-import { findFiles } from '../../fs/findFiles.js';
+import { findFiles, relativeToRepo } from '../../fs/findFiles.js';
 import {
   fileHasPlaceholderContent,
   PLACEHOLDER_WARNING,
@@ -36,8 +36,8 @@ export async function checkPromptAssets(
       score += 2;
       findings.push({
         status: 'pass',
-        message: `Prompt directory: ${path.relative(repoPath, dir)}`,
-        files: [path.relative(repoPath, dir)],
+        message: `Prompt directory: ${relativeToRepo(repoPath, dir)}`,
+        files: [relativeToRepo(repoPath, dir)],
       });
     }
   }
@@ -53,18 +53,16 @@ export async function checkPromptAssets(
     findings.push({
       status: 'pass',
       message: `Prompt/template files found (${promptFiles.length})`,
-      files: promptFiles.map((f) => path.relative(repoPath, f)).slice(0, 10),
+      files: promptFiles.map((f) => relativeToRepo(repoPath, f)).slice(0, 10),
     });
   }
 
   const docsPromptFiles = promptFiles.filter((f) => {
-    const rel = path.relative(repoPath, f);
-    return (
-      rel.startsWith(`docs${path.sep}prompts${path.sep}`) && rel.endsWith('.md')
-    );
+    const rel = relativeToRepo(repoPath, f);
+    return rel.startsWith('docs/prompts/') && rel.endsWith('.md');
   });
   for (const file of docsPromptFiles) {
-    const rel = path.relative(repoPath, file);
+    const rel = relativeToRepo(repoPath, file);
     if (await fileHasPlaceholderContent(file)) {
       findings.push({
         status: 'warn',
@@ -84,7 +82,7 @@ export async function checkPromptAssets(
     findings.push({
       status: 'pass',
       message: 'Reusable task prompts (QA/refactor/bugfix/feature) detected',
-      files: categorized.map((f) => path.relative(repoPath, f)).slice(0, 8),
+      files: categorized.map((f) => relativeToRepo(repoPath, f)).slice(0, 8),
     });
   } else if (promptFiles.length > 0) {
     findings.push({

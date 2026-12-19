@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows, file paths in findings use `/` like on Linux and macOS (`.claude/commands/review.md`, not `.claude\commands\review.md`), so JSON, SARIF, Markdown, and HTML reports are the same on every platform. Navigability also counted `docs/ROUTES.md` or `docs/API.md` twice on Windows, once by name and once through the nested-docs glob, which raised its score there; it now counts them once, as Linux always did.
+
 ## [1.1.1] - 2026-12-19
 
 ### Fixed

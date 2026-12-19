@@ -21,6 +21,42 @@ describe('auditRepo', () => {
     await rm(repoPath, { recursive: true, force: true });
   });
 
+  it('reports every finding path with forward slashes on every platform', async () => {
+    const files: Record<string, string> = {
+      'AGENTS.md': '# Agents\n\nNever commit secrets.\n',
+      '.claude/commands/review.md': '# Review\n',
+      '.claude/agents/reviewer.md': '# Reviewer\n',
+      '.cursor/rules/style.mdc': '---\nalwaysApply: true\n---\nStyle.\n',
+      '.github/workflows/ci.yml': 'on: push\n',
+      '.github/renovate.json': '{}\n',
+      '.husky/pre-commit': 'npm test\n',
+      '.vscode/project.code-workspace': '{}\n',
+      'docs/api/USERS_API.md': '# Users API\n',
+      'docs/prompts/bugfix.md': '# Bugfix prompt\n',
+      'docs/SECURITY.md': '# Security\n\nNever commit secrets.\n',
+      'services/api/Dockerfile': 'FROM node:24\n',
+      'services/api/compose.yaml': 'services: {}\n',
+      'apps/web/features/cart/index.ts': 'export {};\n',
+      'apps/web/biome.json': '{}\n',
+      'src/routes.ts': 'export {};\n',
+      'tests/unit/add.test.ts': 'export {};\n',
+      'package.json': JSON.stringify({ scripts: { test: 'vitest run' } }),
+    };
+    for (const [rel, content] of Object.entries(files)) {
+      const file = path.join(repoPath, ...rel.split('/'));
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFile(file, content);
+    }
+
+    const result = await auditRepo(repoPath);
+    const reported = result.categories.flatMap((c) =>
+      c.findings.flatMap((f) => f.files ?? []),
+    );
+    expect(reported.filter((f) => f.includes('/')).length).toBeGreaterThan(10);
+    expect(reported.filter((f) => f.includes('\\'))).toEqual([]);
+    expect(reported).toContain('.claude/commands/review.md');
+  });
+
   it('detects missing AGENTS.md', async () => {
     await writeFile(
       path.join(repoPath, 'package.json'),

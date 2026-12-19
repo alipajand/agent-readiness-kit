@@ -99,6 +99,8 @@ const fixtureFiles = {
   '.github/copilot-instructions.md': 'Follow AGENTS.md.\n',
   'docs/ARCHITECTURE.md': '# Architecture\n\n`src/` holds the code.\n',
   'docs/prompts/review.md': '# Review prompt\n\nReview the diff.\n',
+  'docs/API.md': '# API\n\n`GET /health` returns 200.\n',
+  '.claude/commands/review.md': '# Review\n\nReview the diff.\n',
   'package.json': JSON.stringify({
     name: 'fixture',
     private: true,

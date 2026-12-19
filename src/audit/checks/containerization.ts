@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileExists } from '../../fs/fileExists.js';
-import { findFiles } from '../../fs/findFiles.js';
+import { findFiles, relativeToRepo } from '../../fs/findFiles.js';
 import type { CategoryResult, Finding } from '../../types.js';
 
 const MAX_SCORE = 5;
@@ -25,7 +25,7 @@ export async function checkContainerization(
     findings.push({
       status: 'pass',
       message: `Dockerfile found (${dockerfiles.length})`,
-      files: dockerfiles.map((f) => path.relative(repoPath, f)).slice(0, 5),
+      files: dockerfiles.map((f) => relativeToRepo(repoPath, f)).slice(0, 5),
     });
   } else {
     findings.push({ status: 'warn', message: 'No Dockerfile found' });
@@ -45,7 +45,7 @@ export async function checkContainerization(
     findings.push({
       status: 'pass',
       message: 'Docker Compose config found',
-      files: composeFiles.map((f) => path.relative(repoPath, f)).slice(0, 5),
+      files: composeFiles.map((f) => relativeToRepo(repoPath, f)).slice(0, 5),
     });
   }
 
@@ -71,7 +71,7 @@ export async function checkContainerization(
     findings.push({
       status: 'pass',
       message: 'Per-Dockerfile .dockerignore found',
-      files: perDockerfile.map((f) => path.relative(repoPath, f)).slice(0, 5),
+      files: perDockerfile.map((f) => relativeToRepo(repoPath, f)).slice(0, 5),
     });
   } else if (dockerfiles.length > 0) {
     findings.push({
