@@ -59,6 +59,10 @@ export function formatSarifReport(result: AuditResult): string {
         properties: {
           repoPath: result.repoPath,
           score: result.score,
+          ...(result.points !== undefined ? { points: result.points } : {}),
+          ...(result.maxPoints !== undefined
+            ? { maxPoints: result.maxPoints }
+            : {}),
         },
       },
     ],

@@ -2,6 +2,14 @@
 
 The audit produces a **100-point** score from thirteen categories. Each category has a fixed maximum; the total is the sum of all category scores, capped at 100.
 
+The category maxima add up to **150**, so a repository can reach 100 with gaps left in some
+categories. Supplemental categories are meant to compensate for core gaps, so the cap is
+intentional, but it hides how much is left. Every report therefore also shows the uncapped total:
+`points` (sum of category scores) and `maxPoints` (sum of category maxima, 150) in JSON and SARIF,
+a `Points: 128 / 150` line in terminal, Markdown, and HTML reports, and, when the score is 100, the
+categories still below their maximum. `score`, `--min-score`, `.ark-history.json`, `ark diff`, and
+the badge keep using the capped score.
+
 ## Category weights
 
 ### Core categories (original 7 — total max: 100)

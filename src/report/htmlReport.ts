@@ -131,7 +131,12 @@ export function formatHtmlReport(result: AuditResult): string {
   <div class="score-badge">
     <div>
       <div class="score-num">${result.score}</div>
-      <div class="score-label">/ 100 overall score</div>
+      <div class="score-label">/ 100 overall score</div>${
+        result.points !== undefined && result.maxPoints !== undefined
+          ? `
+      <div class="score-label">${result.points} / ${result.maxPoints} points (score is capped at 100)</div>`
+          : ''
+      }
     </div>
   </div>
 

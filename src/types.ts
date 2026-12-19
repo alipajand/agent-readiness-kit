@@ -16,7 +16,16 @@ export type CategoryResult = {
 
 export type AuditResult = {
   repoPath: string;
+  /** Sum of category scores, capped at 100. */
   score: number;
+  /**
+   * Uncapped sum of category scores. Category maxima add up to more than 100
+   * (`maxPoints`), so `score` can be 100 while categories still have gaps.
+   * Absent in results from versions before 1.2.0.
+   */
+  points?: number;
+  /** Sum of category `maxScore` values. Absent before 1.2.0. */
+  maxPoints?: number;
   /**
    * Ecosystems detected from project manifests (`node`, `python`, `go`,
    * `rust`). Empty when none matched. Absent in results from older versions.
@@ -30,6 +39,8 @@ export type AuditResult = {
 export type AuditJson = {
   repoPath: string;
   score: number;
+  points?: number;
+  maxPoints?: number;
   ecosystems?: string[];
   categories: Array<{
     id: string;

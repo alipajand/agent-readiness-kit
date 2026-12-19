@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
+### Added
+
+- `points` and `maxPoints` in the audit result, JSON output, and SARIF run properties: the uncapped sum of category scores and the sum of category maxima (150). `score` is unchanged and still capped at 100, so `--min-score`, score history, `ark diff`, the badge, and the GitHub Action's baseline comparison behave as before. Terminal, Markdown, and HTML reports show `Points: N / 150`, and when the score is 100 they list the categories still below their maximum, so a repository with real gaps no longer looks identical to one without (#61). Results from older versions have no `points` field.
 
 - Architecture, navigability, and documentation recognise common repository layouts instead of only this repository's own (#62). Scores go up for repositories that already had these files; no signal was removed.
   - Architecture finds `ARCHITECTURE.md` at the root, `docs/**` files with "architecture" in the name or inside an `architecture/` folder, project layout guides (`docs/project-layout.md`), and decision records in `adr/`, `decisions/`, or `rfcs/` folders under `docs/`, `doc/`, `dev-docs/`, or the root, or `docs/**/*decision*` files.
