@@ -81,4 +81,48 @@ describe('checkWorkflow', () => {
       ),
     ).toBe(true);
   });
+
+  it('accepts a type-check package.json script as the typecheck command', async () => {
+    await writePackageJson(repoPath, {
+      'type-check': 'tsc --noEmit',
+      test: 'vitest',
+      lint: 'eslint .',
+    });
+
+    const result = await checkWorkflow(repoPath);
+    // lint 2 + test 3 + typecheck 3
+    expect(result.score).toBe(8);
+    expect(result.findings[0]).toMatchObject({
+      status: 'pass',
+      message: 'Scripts present: lint, test, typecheck (type-check)',
+      files: [
+        'package.json#scripts.lint',
+        'package.json#scripts.test',
+        'package.json#scripts.type-check',
+      ],
+    });
+    expect(
+      result.findings.some((f) => f.message.includes('Missing typecheck')),
+    ).toBe(false);
+  });
+
+  it('accepts tsc and prefixed typecheck package.json scripts', async () => {
+    await writePackageJson(repoPath, { tsc: 'tsc --noEmit' });
+    expect((await checkWorkflow(repoPath)).score).toBe(3);
+
+    await writePackageJson(repoPath, { 'typecheck:all': 'tsc -b' });
+    expect((await checkWorkflow(repoPath)).score).toBe(3);
+  });
+
+  it('keeps exact names for other package.json roles', async () => {
+    await writePackageJson(repoPath, {
+      start: 'node .',
+      'test:unit': 'vitest',
+      fmt: 'prettier -w .',
+      compile: 'tsc',
+    });
+
+    const result = await checkWorkflow(repoPath);
+    expect(result.score).toBe(0);
+  });
 });

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Workflow accepts the typecheck aliases in `package.json` scripts (`type-check`, `tsc`, and prefixed names such as `typecheck:all`), so a repository with a `type-check` script no longer gets "Missing typecheck script". `tsc` is also a typecheck alias in other task runners. Other `package.json` roles still need the exact script name.
+
 ## [1.1.0] - 2026-12-19
 
 ### Changed

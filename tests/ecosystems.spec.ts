@@ -324,6 +324,18 @@ describe('role mapping', () => {
     expect(commandFillsRole('web/package.json', 'start', 'dev')).toBe(false);
   });
 
+  it('accepts typecheck aliases in package.json scripts', () => {
+    expect(commandFillsRole('package.json', 'type-check', 'typecheck')).toBe(
+      true,
+    );
+    expect(commandFillsRole('package.json', 'tsc', 'typecheck')).toBe(true);
+    expect(
+      commandFillsRole('web/package.json', 'typecheck:watch', 'typecheck'),
+    ).toBe(true);
+    expect(commandFillsRole('Makefile', 'tsc', 'typecheck')).toBe(true);
+    expect(commandFillsRole('package.json', 'tscx', 'typecheck')).toBe(false);
+  });
+
   it('accepts common aliases in other task runners', () => {
     expect(commandFillsRole('Makefile', 'fmt', 'format')).toBe(true);
     expect(commandFillsRole('Makefile', 'vet', 'lint')).toBe(true);

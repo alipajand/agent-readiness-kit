@@ -179,10 +179,10 @@ count as Claude context but are not treated as a replacement for a root
 Commands are read from root `package.json` scripts, a `Makefile`, `justfile`, `Taskfile.yml`,
 `pyproject.toml` tasks (poe, pdm, hatch, taskipy), `tox.ini` environments, and `noxfile.py`
 sessions. When there is no root `package.json`, nested ones (for example
-`frontend/package.json`) are read. `package.json` scripts need the exact name; other task runners
-also accept aliases (`fmt` → format, `vet`/`clippy` → lint, `mypy`/`pyright`/`type-check` →
-typecheck, `run`/`serve`/`start`/`watch` → dev, `compile` → build) and prefixed names such as
-`test-unit`. In a repository that is only Go and/or Rust, a build command also earns the typecheck
+`frontend/package.json`) are read. Task runners accept aliases (`fmt` → format, `vet`/`clippy` →
+lint, `type-check`/`tsc`/`types`/`mypy`/`pyright` → typecheck, `run`/`serve`/`start`/`watch` → dev,
+`compile` → build) and prefixed names such as `test-unit`. `package.json` scripts accept them only
+for typecheck (`type-check`, `tsc`, `typecheck:all`); their other commands need the exact name. In a repository that is only Go and/or Rust, a build command also earns the typecheck
 points, because the compiler type-checks during the build.
 
 | Command     | Points |
