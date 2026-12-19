@@ -131,6 +131,39 @@ describe('checkWorkflow', () => {
     ).toBe(true);
   });
 
+  it('counts a script whose command type-checks without emitting', async () => {
+    for (const scripts of [
+      { types: 'tsc --noEmit' },
+      { 'tsc:check': 'tsc --noEmit -p .' },
+      { 'tsc:noemit': 'npx tsc -p tsconfig.json --noEmit' },
+      { 'check:vue': 'vue-tsc --noEmit' },
+      {
+        validate: 'svelte-kit sync && svelte-check --tsconfig ./tsconfig.json',
+      },
+    ]) {
+      await writePackageJson(repoPath, scripts);
+      expect((await checkWorkflow(repoPath)).score).toBe(3);
+    }
+  });
+
+  it('does not count scripts that emit or generate types', async () => {
+    for (const scripts of [
+      { types: 'tsc --emitDeclarationOnly' },
+      { types: 'tsc --noEmit false --emitDeclarationOnly' },
+      { 'types:generate': 'openapi-typescript api.yaml -o src/api.d.ts' },
+      { 'tsc:build': 'tsc -p tsconfig.build.json' },
+      { lint: 'eslint . --noEmit' },
+    ]) {
+      await writePackageJson(repoPath, scripts);
+      const result = await checkWorkflow(repoPath);
+      expect(
+        result.findings.some((f) =>
+          f.message.startsWith('Missing typecheck script'),
+        ),
+      ).toBe(true);
+    }
+  });
+
   it('does not count tsc-alias as a typecheck script', async () => {
     await writePackageJson(repoPath, {
       'tsc-alias': 'tsc-alias -p tsconfig.json',

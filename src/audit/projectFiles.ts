@@ -180,6 +180,8 @@ export type TaskSource = {
   /** File the commands come from, e.g. `Makefile` or `package.json`. */
   source: string;
   names: string[];
+  /** Command text by name, for `package.json` scripts. */
+  bodies?: Record<string, string>;
 };
 
 type PackageJson = { scripts?: Record<string, unknown> };
@@ -211,12 +213,18 @@ export async function readTaskSources(
   nodeManifests: readonly string[] = [],
 ): Promise<TaskSource[]> {
   const sources: TaskSource[] = [];
-  const add = (source: string, names: string[]) => {
+  const add = (
+    source: string,
+    names: string[],
+    bodies?: Record<string, string>,
+  ) => {
     // Names from file contents can reach report messages; keep plain ones.
     const safe = isPackageJsonSource(source)
       ? names
       : names.filter((n) => TASK_NAME.test(n));
-    if (safe.length > 0) sources.push({ source, names: safe });
+    if (safe.length > 0) {
+      sources.push({ source, names: safe, ...(bodies ? { bodies } : {}) });
+    }
   };
 
   const rootPkg = await readRoot(repoPath, 'package.json');
@@ -233,10 +241,13 @@ export async function readTaskSources(
         : await readJsonFile<PackageJson>(path.join(repoPath, rel));
     const scripts = pkg?.scripts;
     if (scripts && typeof scripts === 'object' && !Array.isArray(scripts)) {
-      add(
-        rel,
-        Object.keys(scripts).filter((k) => Boolean(scripts[k])),
-      );
+      const names = Object.keys(scripts).filter((k) => Boolean(scripts[k]));
+      const bodies: Record<string, string> = Object.create(null);
+      for (const name of names) {
+        const body = scripts[name];
+        if (typeof body === 'string') bodies[name] = body;
+      }
+      add(rel, names, bodies);
     }
   }
 

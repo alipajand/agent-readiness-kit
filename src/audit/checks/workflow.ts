@@ -60,7 +60,10 @@ const PREFIX_ROLES = new Set<Role>([
  * `types:build` emit declarations and check nothing, so `types` is left out.
  * `typecheck` and `type-check` also match prefixed names (`typecheck:watch`);
  * `tsc` and the `check:types` forms match exactly, so `tsc-alias`, a path
- * rewriting tool, does not count. Other npm
+ * rewriting tool, does not count. Any other script counts when its command
+ * runs a type checker without emitting (`runsTypecheck`), so `"types":
+ * "tsc --noEmit"` counts and `"types": "tsc --emitDeclarationOnly"` does not.
+ * Other npm
  * scripts keep their exact names (`start` is not `dev`, `test:unit` is not
  * `test`).
  */
@@ -82,16 +85,49 @@ export function commandFillsRole(
   source: string,
   name: string,
   role: Role,
+  body?: string,
 ): boolean {
   const lower = name.toLowerCase();
   if (isPackageJsonSource(source)) {
     if (role !== 'typecheck') return name === role;
     return (
       PACKAGE_JSON_TYPECHECK_NAMES.has(lower) ||
-      matchesAlias(lower, PACKAGE_JSON_TYPECHECK_PREFIXES, true)
+      matchesAlias(lower, PACKAGE_JSON_TYPECHECK_PREFIXES, true) ||
+      // A script named for another role (`lint: "tsc --noEmit"`) keeps
+      // that role only, as before.
+      (body !== undefined &&
+        !(ALL_SCRIPTS as readonly string[]).includes(name) &&
+        runsTypecheck(body))
     );
   }
   return matchesAlias(lower, ROLE_ALIASES[role], PREFIX_ROLES.has(role));
+}
+
+/**
+ * True when an npm script body runs a type checker without emitting files:
+ * `tsc` or `vue-tsc` with `--noEmit` (and not `--emitDeclarationOnly`), or
+ * `svelte-check`. Each `&&`, `||`, `;`, or `|` segment is checked on its own,
+ * so `tsc --emitDeclarationOnly && tsc --noEmit` counts and
+ * `tsc -p . && eslint --noEmit` does not.
+ */
+export function runsTypecheck(body: string): boolean {
+  for (const segment of body.split(/&&|\|\||[;|]/)) {
+    const words = segment.trim().split(/\s+/);
+    const tool = (w: string) => w.split('/').pop() ?? w;
+    if (words.some((w) => tool(w) === 'svelte-check')) return true;
+    const compiles = words.some(
+      (w) => tool(w) === 'tsc' || tool(w) === 'vue-tsc',
+    );
+    if (!compiles) continue;
+    const flags = words.map((w) => w.toLowerCase());
+    if (
+      flags.some((f) => f === '--noemit' || f.startsWith('--noemit=true')) &&
+      !flags.some((f) => f.startsWith('--emitdeclarationonly'))
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function matchesAlias(
@@ -114,8 +150,10 @@ export function findRoleCommand(
   sources: TaskSource[],
   role: Role,
 ): { source: string; name: string } | null {
-  for (const { source, names } of sources) {
-    const name = names.find((n) => commandFillsRole(source, n, role));
+  for (const { source, names, bodies } of sources) {
+    const name = names.find((n) =>
+      commandFillsRole(source, n, role, bodies?.[n]),
+    );
     if (name !== undefined) return { source, name };
   }
   return null;
