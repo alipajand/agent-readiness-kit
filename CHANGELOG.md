@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-19
+
 ### Added
 
 - `points` and `maxPoints` in the audit result, JSON output, and SARIF run properties: the uncapped sum of category scores and the sum of category maxima (150). `score` is unchanged and still capped at 100, so `--min-score`, score history, `ark diff`, the badge, and the GitHub Action's baseline comparison behave as before. Terminal, Markdown, and HTML reports show `Points: N / 150`, and when the score is 100 they list the categories still below their maximum, so a repository with real gaps no longer looks identical to one without (#61). Results from older versions have no `points` field.
