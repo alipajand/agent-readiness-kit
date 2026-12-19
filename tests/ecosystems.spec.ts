@@ -316,12 +316,35 @@ describe('task runner parsers', () => {
   });
 });
 
+describe('pyprojectTasks with a very large table', () => {
+  it('reads 300000 poe tasks without overflowing the stack', () => {
+    const toml =
+      '[tool.poe.tasks]\n' +
+      Array.from({ length: 300000 }, (_, i) => `t${i} = "x"`).join('\n');
+    const tasks = pyprojectTasks(tomlTables(toml));
+    expect(tasks).toHaveLength(300000);
+    expect(tasks[0]).toBe('t0');
+  });
+});
+
 describe('role mapping', () => {
   it('keeps exact names for package.json scripts', () => {
     expect(commandFillsRole('package.json', 'test', 'test')).toBe(true);
     expect(commandFillsRole('package.json', 'test:unit', 'test')).toBe(false);
     expect(commandFillsRole('package.json', 'fmt', 'format')).toBe(false);
     expect(commandFillsRole('web/package.json', 'start', 'dev')).toBe(false);
+  });
+
+  it('accepts typecheck aliases in package.json scripts', () => {
+    expect(commandFillsRole('package.json', 'type-check', 'typecheck')).toBe(
+      true,
+    );
+    expect(commandFillsRole('package.json', 'tsc', 'typecheck')).toBe(true);
+    expect(
+      commandFillsRole('web/package.json', 'typecheck:watch', 'typecheck'),
+    ).toBe(true);
+    expect(commandFillsRole('Makefile', 'tsc', 'typecheck')).toBe(true);
+    expect(commandFillsRole('package.json', 'tscx', 'typecheck')).toBe(false);
   });
 
   it('accepts common aliases in other task runners', () => {

@@ -11,13 +11,15 @@ export async function checkContainerization(
   const findings: Finding[] = [];
   let score = 0;
 
-  // Dockerfile
-  const dockerfiles = await findFiles(repoPath, [
+  // Dockerfile. `Dockerfile.*` also matches BuildKit's per-Dockerfile ignore
+  // files (`Dockerfile.dockerignore`), which are not Dockerfiles.
+  const candidates = await findFiles(repoPath, [
     'Dockerfile',
     'Dockerfile.*',
     '**/Dockerfile',
     '**/Dockerfile.*',
   ]);
+  const dockerfiles = candidates.filter((f) => !isDockerignore(f));
   if (dockerfiles.length > 0) {
     score += 2;
     findings.push({
@@ -47,13 +49,29 @@ export async function checkContainerization(
     });
   }
 
-  // .dockerignore
+  // .dockerignore, or BuildKit's `<Dockerfile>.dockerignore` beside every
+  // Dockerfile (BuildKit uses it instead of the context's .dockerignore).
+  // `Dockerfile.*` already matched them, so `candidates` holds them.
+  const found = new Set(candidates);
+  const perDockerfile = dockerfiles
+    .map((f) => `${f}.dockerignore`)
+    .filter((f) => found.has(f));
   if (await fileExists(path.join(repoPath, '.dockerignore'))) {
     score += 1;
     findings.push({
       status: 'pass',
       message: '.dockerignore found',
       files: ['.dockerignore'],
+    });
+  } else if (
+    dockerfiles.length > 0 &&
+    perDockerfile.length === dockerfiles.length
+  ) {
+    score += 1;
+    findings.push({
+      status: 'pass',
+      message: 'Per-Dockerfile .dockerignore found',
+      files: perDockerfile.map((f) => path.relative(repoPath, f)).slice(0, 5),
     });
   } else if (dockerfiles.length > 0) {
     findings.push({
@@ -78,4 +96,8 @@ export async function checkContainerization(
     maxScore: MAX_SCORE,
     findings,
   };
+}
+
+function isDockerignore(file: string): boolean {
+  return file.endsWith('.dockerignore');
 }

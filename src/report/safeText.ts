@@ -57,10 +57,12 @@ export function escapeMarkdown(value: string): string {
 /** Inline code whose fence is longer than any backtick run in the value. */
 export function codeSpan(value: string): string {
   const text = toSafeText(value);
-  const longestRun = Math.max(
-    0,
-    ...(text.match(/`+/g) ?? []).map((run) => run.length),
-  );
+  // A loop, not Math.max(...runs): spreading one argument per run overflows
+  // the call stack for values with hundreds of thousands of backtick runs.
+  let longestRun = 0;
+  for (const [run] of text.matchAll(/`+/g)) {
+    if (run.length > longestRun) longestRun = run.length;
+  }
   const fence = '`'.repeat(longestRun + 1);
   const pad = text.startsWith('`') || text.endsWith('`') ? ' ' : '';
   return `${fence}${pad}${text}${pad}${fence}`;

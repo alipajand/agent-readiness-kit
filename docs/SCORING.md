@@ -84,18 +84,21 @@ earns for its own file.
 
 ### Ecosystem-specific signals
 
-| Signal (category, points)            | Node.js                                                                                            | Python                                                                                                                        | Go                                                                                     | Rust                                                                                      |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Lockfile (`dependencies`, 3)         | `pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `bun.lock`, `bun.lockb`, `npm-shrinkwrap.json` | `uv.lock`, `poetry.lock`, `Pipfile.lock`, `pdm.lock`, `pylock.toml`, or a `requirements*.txt` where every requirement is `==` | `go.sum`, or every `go.mod` declares no `require` (Go creates no `go.sum` then)        | `Cargo.lock`                                                                              |
-| Version pin (`dependencies`, 2)      | `.nvmrc`, `.node-version`, `nodejs` or `node` in `.tool-versions`, or `engines` in `package.json`  | `.python-version`, `python` in `.tool-versions`, `requires-python` (pyproject) or `python_version` (Pipfile)                  | `go` or `toolchain` directive in `go.mod`, `.go-version`, `golang` in `.tool-versions` | `rust-toolchain(.toml)`, `rust-version` in `Cargo.toml`, `rust` in `.tool-versions`       |
-| Test runner (`testing`, 4)           | vitest, jest, playwright, or cypress config                                                        | `pytest.ini`, `conftest.py`, `[tool.pytest.ini_options]`, `setup.cfg [tool:pytest]`, `tox.ini`, `noxfile.py`                  | built-in `go test`, when `*_test.go` files exist                                       | built-in `cargo test`, when Rust tests exist                                              |
-| Linter (`code-style`, 3)             | ESLint config                                                                                      | ruff, flake8, or pylint config, or `ruff check` / `flake8` / `pylint` in a task, hook, or CI                                  | `.golangci.*`, or `golangci-lint` / `go vet` / `staticcheck` in a task, hook, or CI    | `clippy.toml`, `[lints.clippy]` in `Cargo.toml`, or `cargo clippy` in a task, hook, or CI |
-| Formatter (`code-style`, 3)          | Prettier config                                                                                    | `[tool.black]`, `[tool.ruff.format]`, ruff `[format]`, or `ruff format` / `black` in a task, hook, or CI                      | `gofmt`, `go fmt`, `gofumpt`, or `goimports` in a task, hook, CI, or golangci config   | `rustfmt.toml`, or `cargo fmt` in a task, hook, or CI                                     |
-| `.gitignore` entries (`git-hygiene`) | `node_modules`, `dist`                                                                             | `__pycache__` (or `*.pyc`), `.venv` (or `venv`)                                                                               | binaries (`*.exe`, `*.test`, `bin/`), coverage (`*.out`)                               | `target`, `debug` (or `*.rs.bk`, `*.pdb`)                                                 |
+| Signal (category, points)            | Node.js                                                                                            | Python                                                                                                                                        | Go                                                                                     | Rust                                                                                      |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Lockfile (`dependencies`, 3)         | `pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `bun.lock`, `bun.lockb`, `npm-shrinkwrap.json` | `uv.lock`, `poetry.lock`, `Pipfile.lock`, `pdm.lock`, `pylock.toml`, or a `requirements*.txt` where every requirement is `==`                 | `go.sum`, or every `go.mod` declares no `require` (Go creates no `go.sum` then)        | `Cargo.lock`                                                                              |
+| Version pin (`dependencies`, 2)      | `.nvmrc`, `.node-version`, `nodejs` or `node` in `.tool-versions`, or `engines` in `package.json`  | `.python-version`, `python` in `.tool-versions`, `requires-python` (pyproject) or `python_version` (Pipfile)                                  | `go` or `toolchain` directive in `go.mod`, `.go-version`, `golang` in `.tool-versions` | `rust-toolchain(.toml)`, `rust-version` in `Cargo.toml`, `rust` in `.tool-versions`       |
+| Test runner (`testing`, 4)           | vitest, jest, playwright, or cypress config                                                        | `pytest.ini`, `conftest.py`, `[tool.pytest.ini_options]`, `setup.cfg [tool:pytest]`, `tox.ini`, `noxfile.py`                                  | built-in `go test`, when `*_test.go` files exist                                       | built-in `cargo test`, when Rust tests exist                                              |
+| Linter (`code-style`, 3)             | ESLint config                                                                                      | ruff, flake8, or pylint config, or `ruff check` / `flake8` / `pylint` in a task, hook, or CI                                                  | `.golangci.*`, or `golangci-lint` / `go vet` / `staticcheck` in a task, hook, or CI    | `clippy.toml`, `[lints.clippy]` in `Cargo.toml`, or `cargo clippy` in a task, hook, or CI |
+| Formatter (`code-style`, 3)          | Prettier config                                                                                    | `[tool.black]`, `[tool.ruff]` (including `[tool.ruff.format]`), `ruff.toml` / `.ruff.toml`, or `ruff format` / `black` in a task, hook, or CI | `gofmt`, `go fmt`, `gofumpt`, or `goimports` in a task, hook, CI, or golangci config   | `rustfmt.toml`, or `cargo fmt` in a task, hook, or CI                                     |
+| `.gitignore` entries (`git-hygiene`) | `node_modules`, `dist`                                                                             | `__pycache__` (or `*.pyc`), `.venv` (or `venv`)                                                                                               | binaries (`*.exe`, `*.test`, `bin/`), coverage (`*.out`)                               | `target`, `debug` (or `*.rs.bk`, `*.pdb`)                                                 |
 
 "Task, hook, or CI" means a `Makefile`, `justfile`, `Taskfile`, `.pre-commit-config.yaml`,
 `lefthook.yml`, `.github/workflows/*`, `.gitlab-ci.yml`, `tox.ini`, `noxfile.py`, or
 `pyproject.toml`.
+
+Python `pyproject.toml` tables and `ruff.toml` / `.ruff.toml` are read at the root and in the
+directory of every Python manifest the audit detected (for example `apps/worker/pyproject.toml`).
 
 Without a detected ecosystem the Node.js wording is kept for linter, formatter, and `.gitignore`
 findings, and the Node.js `.gitignore` entries are expected, as before.
@@ -179,10 +182,10 @@ count as Claude context but are not treated as a replacement for a root
 Commands are read from root `package.json` scripts, a `Makefile`, `justfile`, `Taskfile.yml`,
 `pyproject.toml` tasks (poe, pdm, hatch, taskipy), `tox.ini` environments, and `noxfile.py`
 sessions. When there is no root `package.json`, nested ones (for example
-`frontend/package.json`) are read. `package.json` scripts need the exact name; other task runners
-also accept aliases (`fmt` → format, `vet`/`clippy` → lint, `mypy`/`pyright`/`type-check` →
-typecheck, `run`/`serve`/`start`/`watch` → dev, `compile` → build) and prefixed names such as
-`test-unit`. In a repository that is only Go and/or Rust, a build command also earns the typecheck
+`frontend/package.json`) are read. Task runners accept aliases (`fmt` → format, `vet`/`clippy` →
+lint, `type-check`/`tsc`/`types`/`mypy`/`pyright` → typecheck, `run`/`serve`/`start`/`watch` → dev,
+`compile` → build) and prefixed names such as `test-unit`. `package.json` scripts accept them only
+for typecheck (`type-check`, `tsc`, `typecheck:all`); their other commands need the exact name. In a repository that is only Go and/or Rust, a build command also earns the typecheck
 points, because the compiler type-checks during the build.
 
 | Command     | Points |
@@ -320,11 +323,13 @@ Expected `.gitignore` entries are `.env`, `.DS_Store`, and the entries of each d
 
 ### Containerization (max 5)
 
-| Signal                               | Points |
-| ------------------------------------ | -----: |
-| `Dockerfile` present                 |      2 |
-| `docker-compose.yml` / `compose.yml` |      2 |
-| `.dockerignore`                      |      1 |
+| Signal                                                                         | Points |
+| ------------------------------------------------------------------------------ | -----: |
+| `Dockerfile` present                                                           |      2 |
+| `docker-compose.yml` / `compose.yml`                                           |      2 |
+| Root `.dockerignore`, or a `<Dockerfile>.dockerignore` beside every Dockerfile |      1 |
+
+`*.dockerignore` files are never counted as Dockerfiles.
 
 ### IDE configuration (max 5)
 
