@@ -7,8 +7,10 @@ unrelated project: never publish to it or tell users to install it.
 
 1. Open a release pull request that sets `version` in `package.json` and `VERSION` in
    `src/version.ts`, and moves the `[Unreleased]` changelog entries under the new version. Merge it
-   after CI passes. CI packs the package and runs `scripts/smoke-pack.mjs` on Linux, macOS, and
-   Windows with Node 22 and 24.
+   after CI passes. CI packs the package once and, on Linux, macOS, and Windows with Node 22 and
+   24, runs the unit tests and `scripts/smoke-pack.mjs` on that tarball: it installs it with npm
+   and pnpm, runs `ark --version` and `ark audit` on a fixture, and imports the library. A last job
+   checks that the fixture audit is identical on every platform.
 2. Tag the merge commit with the full version and push only that tag. Never move or re-create a
    version tag.
 
