@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { checkWorkflow } from '../src/audit/checks/workflow.js';
 import { formatMarkdownReport } from '../src/report/markdownReport.js';
+import { codeSpan } from '../src/report/safeText.js';
 import type { AuditResult } from '../src/types.js';
 
 const sampleResult: AuditResult = {
@@ -35,5 +40,36 @@ describe('markdownReport', () => {
     expect(section).toContain('1. Add AGENTS.md');
     expect(section).toContain('2. Add docs/ARCHITECTURE.md');
     expect(section).not.toMatch(/^\s*-\s*1\./m);
+  });
+
+  it('renders a script name with 200000 backtick runs without overflowing the stack', async () => {
+    const name = 'typecheck:' + '`x'.repeat(200000);
+    const repoPath = await mkdtemp(path.join(tmpdir(), 'ark-md-backticks-'));
+    try {
+      await writeFile(
+        path.join(repoPath, 'package.json'),
+        JSON.stringify({ scripts: { [name]: 'tsc --noEmit' } }),
+      );
+      const workflow = await checkWorkflow(repoPath);
+      // The finding keeps the actual script name.
+      expect(workflow.findings[0].files).toEqual([
+        `package.json#scripts.${name}`,
+      ]);
+
+      const md = formatMarkdownReport({
+        ...sampleResult,
+        categories: [workflow],
+      });
+      // Every run is one backtick long, so a two-backtick fence encloses it.
+      expect(md).toContain(`\`\`package.json#scripts.${name}\`\``);
+    } finally {
+      await rm(repoPath, { recursive: true, force: true });
+    }
+  });
+
+  it('fences a code span with one more backtick than its longest run', () => {
+    expect(codeSpan('a``b`c')).toBe('```a``b`c```');
+    expect(codeSpan('plain')).toBe('`plain`');
+    expect(codeSpan('`x')).toBe('`` `x ``');
   });
 });
