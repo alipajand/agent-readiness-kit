@@ -1,0 +1,1747 @@
+{
+  "description": "Manually verified labels for the warn and fail findings ark reports on bench/corpus.json. Each label was checked against the repository at its pinned commit. Messages match with digits ignored.",
+  "definitions": {
+    "TP": "The gap the finding states is real: the repository has no file or setup that serves the purpose, anywhere a contributor would look.",
+    "FP": "The repository already has the item or a common equivalent the check missed, or the item does not apply to this kind of project (for example a Dockerfile for a library).",
+    "UNCERTAIN": "A judgement call, or a check that does not apply to an organization profile repository. Excluded from precision and recall."
+  },
+  "labelledWith": "ark 1.1.1 (35a197b7b240fb2e0d6657d8192c4101b2b4866e), plus findings first reported by the fix/accuracy branch and gaps found by manual review",
+  "labels": [
+    {
+      "repo": "ixartz/Next-js-Boilerplate",
+      "category": "architecture",
+      "message": "No architecture doc or ADR directory (required for >10 points)",
+      "label": "TP",
+      "reason": "No architecture, design, layout, or decision document anywhere in the repository"
+    },
+    {
+      "repo": "ixartz/Next-js-Boilerplate",
+      "category": "architecture",
+      "message": "Partial architecture clarity: 5/15",
+      "label": "TP",
+      "reason": "No architecture, design, layout, or decision document anywhere in the repository"
+    },
+    {
+      "repo": "ixartz/Next-js-Boilerplate",
+      "category": "workflow",
+      "message": "Missing typecheck script — recommend adding explicit typecheck",
+      "label": "FP",
+      "reason": "check:types runs tsc --noEmit"
+    },
+    {
+      "repo": "ixartz/Next-js-Boilerplate",
+      "category": "safety",
+      "message": ".env.example not found",
+      "label": "UNCERTAIN",
+      "reason": "A committed .env serves as the documented template"
+    },
+    {
+      "repo": "ixartz/Next-js-Boilerplate",
+      "category": "safety",
+      "message": "Limited safety boundary documentation for agents",
+      "label": "TP",
+      "reason": "No section on forbidden changes, secrets, or human review"
+    },
+    {
+      "repo": "ixartz/Next-js-Boilerplate",
+      "category": "navigability",
+      "message": "No navigability docs (ROUTES, API, SCORING) or module layout detected",
+      "label": "FP",
+      "reason": "Next.js App Router layout: src/app routes, src/components, src/libs"
+    },
+    {
+      "repo": "ixartz/Next-js-Boilerplate",
+      "category": "prompt-assets",
+      "message": "No reusable QA prompt template detected",
+      "label": "TP",
+      "reason": "No reusable prompts, skills, commands, or rules for agents in the repository"
+    },
+    {
+      "repo": "ixartz/Next-js-Boilerplate",
+      "category": "prompt-assets",
+      "message": "No docs/prompts or .cursor/rules prompt assets found",
+      "label": "TP",
+      "reason": "No reusable prompts, skills, commands, or rules for agents in the repository"
+    },
+    {
+      "repo": "ixartz/Next-js-Boilerplate",
+      "category": "code-style",
+      "message": "No ESLint config detected",
+      "label": "FP",
+      "reason": "oxlint and oxfmt via ultracite (oxlint.config.ts, oxfmt.config.ts)"
+    },
+    {
+      "repo": "ixartz/Next-js-Boilerplate",
+      "category": "code-style",
+      "message": "No Prettier config detected",
+      "label": "FP",
+      "reason": "oxlint and oxfmt via ultracite (oxlint.config.ts, oxfmt.config.ts)"
+    },
+    {
+      "repo": "ixartz/Next-js-Boilerplate",
+      "category": "code-style",
+      "message": "No .editorconfig found",
+      "label": "TP",
+      "reason": "No .editorconfig"
+    },
+    {
+      "repo": "ixartz/Next-js-Boilerplate",
+      "category": "code-style",
+      "message": "No code style tooling detected (ESLint / Prettier / Biome / .editorconfig)",
+      "label": "TP",
+      "reason": "No .editorconfig"
+    },
+    {
+      "repo": "ixartz/Next-js-Boilerplate",
+      "category": "documentation",
+      "message": "No CHANGELOG.md found",
+      "label": "TP",
+      "reason": "No changelog or release notes file in the repository"
+    },
+    {
+      "repo": "ixartz/Next-js-Boilerplate",
+      "category": "documentation",
+      "message": "No CONTRIBUTING.md found",
+      "label": "TP",
+      "reason": "No contributing guide anywhere"
+    },
+    {
+      "repo": "ixartz/Next-js-Boilerplate",
+      "category": "containerization",
+      "message": "No Dockerfile found",
+      "label": "UNCERTAIN",
+      "reason": "Deployable web app without a Dockerfile; optional"
+    },
+    {
+      "repo": "ixartz/Next-js-Boilerplate",
+      "category": "containerization",
+      "message": "No containerization config found (Dockerfile / docker-compose)",
+      "label": "UNCERTAIN",
+      "reason": "Deployable web app without a Dockerfile; optional"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "agent-instructions",
+      "message": "AGENTS.md not found",
+      "label": "TP",
+      "reason": "No AGENTS.md anywhere in the repository"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "agent-instructions",
+      "message": "No agent instruction files detected",
+      "label": "TP",
+      "reason": "No AGENTS.md, CLAUDE.md, Copilot, or Cursor instructions in the repository"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "architecture",
+      "message": "No architecture doc or ADR directory (required for >10 points)",
+      "label": "TP",
+      "reason": "No architecture, design, layout, or decision document anywhere in the repository"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "architecture",
+      "message": "Partial architecture clarity: 5/15",
+      "label": "TP",
+      "reason": "No architecture, design, layout, or decision document anywhere in the repository"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "workflow",
+      "message": "Missing typecheck script — recommend adding explicit typecheck",
+      "label": "TP",
+      "reason": "No typecheck script; type checking only happens inside next build"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "workflow",
+      "message": "Missing script: lint",
+      "label": "TP",
+      "reason": "No lint script or linter configured"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "testing",
+      "message": "No test files detected",
+      "label": "TP",
+      "reason": "No tests, no test runner config, and no .github/workflows"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "testing",
+      "message": "No vitest/jest/playwright/cypress config found",
+      "label": "TP",
+      "reason": "No tests, no test runner config, and no .github/workflows"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "testing",
+      "message": "No CI workflow in .github/workflows",
+      "label": "TP",
+      "reason": "No tests, no test runner config, and no .github/workflows"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "navigability",
+      "message": "No navigability docs (ROUTES, API, SCORING) or module layout detected",
+      "label": "FP",
+      "reason": "Next.js App Router layout: app/ routes, components/, lib/"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "prompt-assets",
+      "message": "No reusable QA prompt template detected",
+      "label": "TP",
+      "reason": "No reusable prompts, skills, commands, or rules for agents in the repository"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "prompt-assets",
+      "message": "No docs/prompts or .cursor/rules prompt assets found",
+      "label": "TP",
+      "reason": "No reusable prompts, skills, commands, or rules for agents in the repository"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "dependencies",
+      "message": "No Node.js version pin (.nvmrc, .node-version, or engines in package.json)",
+      "label": "TP",
+      "reason": "No .nvmrc, .node-version, or engines field for the Node.js part"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "dependencies",
+      "message": "No automated dependency update config (dependabot.yml or renovate.json)",
+      "label": "TP",
+      "reason": "No dependabot or renovate config"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "dependencies",
+      "message": "Limited dependency hygiene configuration",
+      "label": "TP",
+      "reason": "No dependabot or renovate config"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "code-style",
+      "message": "No ESLint config detected",
+      "label": "TP",
+      "reason": "No linter configured"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "code-style",
+      "message": "No Prettier config detected",
+      "label": "FP",
+      "reason": "Prettier runs via prettier and prettier:check scripts with default config"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "code-style",
+      "message": "No .editorconfig found",
+      "label": "TP",
+      "reason": "No .editorconfig"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "code-style",
+      "message": "No code style tooling detected (ESLint / Prettier / Biome / .editorconfig)",
+      "label": "TP",
+      "reason": "No linter configured"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "documentation",
+      "message": "README.md exists but could be more complete (74 lines, 2/8 quality sections)",
+      "label": "UNCERTAIN",
+      "reason": "Short README that defers to external docs; completeness is a judgement call"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "documentation",
+      "message": "No CHANGELOG.md found",
+      "label": "TP",
+      "reason": "No changelog or release notes file in the repository"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "documentation",
+      "message": "No CONTRIBUTING.md found",
+      "label": "TP",
+      "reason": "No contributing guide anywhere"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "git-hygiene",
+      "message": "No commitlint config or git hooks found",
+      "label": "TP",
+      "reason": "No commitlint config, hook manager, or pre-commit config"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "containerization",
+      "message": "No Dockerfile found",
+      "label": "UNCERTAIN",
+      "reason": "Deployed on Vercel; container config optional"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "containerization",
+      "message": "No containerization config found (Dockerfile / docker-compose)",
+      "label": "UNCERTAIN",
+      "reason": "Deployed on Vercel; container config optional"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "agent-instructions",
+      "message": "AGENTS.md only — add tool-specific instructions for full score",
+      "label": "TP",
+      "reason": "AGENTS.md present; no CLAUDE.md, Copilot, or Cursor instruction file"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "architecture",
+      "message": "No architecture doc or ADR directory (required for >10 points)",
+      "label": "FP",
+      "reason": "docs/project-layout.md documents cmd/, pkg/, internal/ and package responsibilities"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "architecture",
+      "message": "Partial architecture clarity: 5/15",
+      "label": "FP",
+      "reason": "docs/project-layout.md documents cmd/, pkg/, internal/ and package responsibilities"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "workflow",
+      "message": "Missing typecheck command — recommend adding explicit typecheck",
+      "label": "FP",
+      "reason": "Go project: the compiler type-checks and the Makefile default target builds bin/gh; package.json files are only eval tooling"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "workflow",
+      "message": "Missing command: dev",
+      "label": "UNCERTAIN",
+      "reason": "A CLI has no dev server; make builds and runs locally"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "testing",
+      "message": "No vitest/jest/playwright/cypress config found",
+      "label": "FP",
+      "reason": "Go project tested with go test; Node.js is only eval tooling"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "safety",
+      "message": ".env.example not found",
+      "label": "FP",
+      "reason": "Library or CLI that reads no .env file; an env template does not apply"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "navigability",
+      "message": "No navigability docs (ROUTES, API, SCORING) or module layout detected",
+      "label": "FP",
+      "reason": "Go layout: cmd/, internal/, pkg/ plus docs/project-layout.md"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "prompt-assets",
+      "message": "No reusable QA prompt template detected",
+      "label": "UNCERTAIN",
+      "reason": ".github/skills/cli-exercise exercises the CLI but is not a review prompt"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "prompt-assets",
+      "message": "No docs/prompts or .cursor/rules prompt assets found",
+      "label": "FP",
+      "reason": ".github/skills and .github/agents hold reusable agent prompts"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "dependencies",
+      "message": "No Node.js version pin (.nvmrc, .node-version, or engines in package.json)",
+      "label": "FP",
+      "reason": "Node.js is only used by eval tooling; Go version pinned in go.mod"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "code-style",
+      "message": "No ESLint config detected",
+      "label": "FP",
+      "reason": "Go project linted by golangci-lint; Node.js only in eval tooling"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "code-style",
+      "message": "No Prettier config detected",
+      "label": "FP",
+      "reason": "Go project linted by golangci-lint; Node.js only in eval tooling"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "code-style",
+      "message": "No .editorconfig found",
+      "label": "TP",
+      "reason": "No .editorconfig"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "documentation",
+      "message": "README.md exists but could be more complete (123 lines, 3/8 quality sections)",
+      "label": "FP",
+      "reason": "README covers installation, usage, and links to contributing docs"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "documentation",
+      "message": "No CHANGELOG.md found",
+      "label": "TP",
+      "reason": "No changelog or release notes file in the repository"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "git-hygiene",
+      "message": "No commitlint config or git hooks found",
+      "label": "TP",
+      "reason": "No commitlint config, hook manager, or pre-commit config"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "containerization",
+      "message": "No Dockerfile found",
+      "label": "FP",
+      "reason": "Library or CLI distributed as packages; containers do not apply"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "containerization",
+      "message": "No containerization config found (Dockerfile / docker-compose)",
+      "label": "FP",
+      "reason": "Library or CLI distributed as packages; containers do not apply"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "ide-config",
+      "message": "No IDE configuration found (.vscode/)",
+      "label": "UNCERTAIN",
+      "reason": ".devcontainer/ provides editor setup"
+    },
+    {
+      "repo": "tinyauthapp/tinyauth",
+      "category": "architecture",
+      "message": "No architecture doc or ADR directory (required for >10 points)",
+      "label": "TP",
+      "reason": "No architecture, design, layout, or decision document anywhere in the repository"
+    },
+    {
+      "repo": "tinyauthapp/tinyauth",
+      "category": "architecture",
+      "message": "Partial architecture clarity: 5/15",
+      "label": "TP",
+      "reason": "No architecture, design, layout, or decision document anywhere in the repository"
+    },
+    {
+      "repo": "tinyauthapp/tinyauth",
+      "category": "navigability",
+      "message": "No navigability docs (ROUTES, API, SCORING) or module layout detected",
+      "label": "FP",
+      "reason": "Go layout cmd/ + internal/ with frontend/src"
+    },
+    {
+      "repo": "tinyauthapp/tinyauth",
+      "category": "prompt-assets",
+      "message": "No reusable QA prompt template detected",
+      "label": "TP",
+      "reason": "No reusable prompts, skills, commands, or rules for agents in the repository"
+    },
+    {
+      "repo": "tinyauthapp/tinyauth",
+      "category": "prompt-assets",
+      "message": "No docs/prompts or .cursor/rules prompt assets found",
+      "label": "TP",
+      "reason": "No reusable prompts, skills, commands, or rules for agents in the repository"
+    },
+    {
+      "repo": "tinyauthapp/tinyauth",
+      "category": "dependencies",
+      "message": "No Node.js version pin (.nvmrc, .node-version, or engines in package.json)",
+      "label": "TP",
+      "reason": "No .nvmrc, .node-version, or engines field for the Node.js part"
+    },
+    {
+      "repo": "tinyauthapp/tinyauth",
+      "category": "code-style",
+      "message": "No Prettier config detected",
+      "label": "TP",
+      "reason": "Frontend has ESLint but no formatter config"
+    },
+    {
+      "repo": "tinyauthapp/tinyauth",
+      "category": "code-style",
+      "message": "No .editorconfig found",
+      "label": "TP",
+      "reason": "No .editorconfig"
+    },
+    {
+      "repo": "tinyauthapp/tinyauth",
+      "category": "documentation",
+      "message": "No CHANGELOG.md found",
+      "label": "TP",
+      "reason": "No changelog or release notes file in the repository"
+    },
+    {
+      "repo": "tinyauthapp/tinyauth",
+      "category": "git-hygiene",
+      "message": ".gitignore exists but may be missing common entries (node_modules, Go binaries, Go coverage output)",
+      "label": "FP",
+      "reason": "Binaries ignored at the root; frontend/.gitignore ignores node_modules"
+    },
+    {
+      "repo": "tinyauthapp/tinyauth",
+      "category": "containerization",
+      "message": "Dockerfile present but no .dockerignore",
+      "label": "TP",
+      "reason": "Root Dockerfile builds the app; no .dockerignore"
+    },
+    {
+      "repo": "tinyauthapp/tinyauth",
+      "category": "ide-config",
+      "message": "No IDE configuration found (.vscode/)",
+      "label": "TP",
+      "reason": "No editor configuration in the repository"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "agent-instructions",
+      "message": "AGENTS.md not found",
+      "label": "TP",
+      "reason": "No AGENTS.md anywhere in the repository"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "agent-instructions",
+      "message": "No agent instruction files detected",
+      "label": "TP",
+      "reason": "No AGENTS.md, CLAUDE.md, Copilot, or Cursor instructions in the repository"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "architecture",
+      "message": "No architecture doc or ADR directory (required for >10 points)",
+      "label": "TP",
+      "reason": "No architecture, design, layout, or decision document anywhere in the repository"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "architecture",
+      "message": "Partial architecture clarity: 7/15",
+      "label": "TP",
+      "reason": "No architecture, design, layout, or decision document anywhere in the repository"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "workflow",
+      "message": "No task runner commands found (package.json scripts, Makefile, justfile, Taskfile, pyproject.toml tasks, tox.ini, or noxfile.py)",
+      "label": "UNCERTAIN",
+      "reason": "Cargo is the task runner (cargo build/test), documented in README and CI"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "testing",
+      "message": "No test command defined (package.json scripts, Makefile, justfile, Taskfile, pyproject.toml tasks, tox.ini, or noxfile.py)",
+      "label": "UNCERTAIN",
+      "reason": "cargo test is the standard command; no task runner file"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "safety",
+      "message": ".env.example not found",
+      "label": "FP",
+      "reason": "Library or CLI that reads no .env file; an env template does not apply"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "safety",
+      "message": "Limited safety boundary documentation for agents",
+      "label": "TP",
+      "reason": "No section on forbidden changes, secrets, or human review"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "navigability",
+      "message": "No navigability docs (ROUTES, API, SCORING) or module layout detected",
+      "label": "FP",
+      "reason": "Rust workspace with crates/* members"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "prompt-assets",
+      "message": "No reusable QA prompt template detected",
+      "label": "TP",
+      "reason": "No reusable prompts, skills, commands, or rules for agents in the repository"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "prompt-assets",
+      "message": "No docs/prompts or .cursor/rules prompt assets found",
+      "label": "TP",
+      "reason": "No reusable prompts, skills, commands, or rules for agents in the repository"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "dependencies",
+      "message": "No automated dependency update config (dependabot.yml or renovate.json)",
+      "label": "TP",
+      "reason": "No dependabot or renovate config"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "code-style",
+      "message": "No Rust linter detected (clippy config, [lints.clippy], or cargo clippy in a task or CI)",
+      "label": "TP",
+      "reason": "No clippy config or clippy step in CI"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "code-style",
+      "message": "No .editorconfig found",
+      "label": "TP",
+      "reason": "No .editorconfig"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "documentation",
+      "message": "README.md exists but could be more complete (542 lines, 2/8 quality sections)",
+      "label": "FP",
+      "reason": "542-line README with installation, usage, and building sections"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "git-hygiene",
+      "message": ".gitignore exists but may be missing common entries (.env, .DS_Store, debug)",
+      "label": "UNCERTAIN",
+      "reason": "Some entries are irrelevant to this stack"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "git-hygiene",
+      "message": "No commitlint config or git hooks found",
+      "label": "TP",
+      "reason": "No commitlint config, hook manager, or pre-commit config"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "containerization",
+      "message": "No Dockerfile found",
+      "label": "FP",
+      "reason": "Library or CLI distributed as packages; containers do not apply"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "containerization",
+      "message": "No containerization config found (Dockerfile / docker-compose)",
+      "label": "FP",
+      "reason": "Library or CLI distributed as packages; containers do not apply"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "ide-config",
+      "message": "No IDE configuration found (.vscode/)",
+      "label": "UNCERTAIN",
+      "reason": ".nvim.lua project editor config"
+    },
+    {
+      "repo": "lance-format/lance",
+      "category": "agent-instructions",
+      "message": "AGENTS.md only — add tool-specific instructions for full score",
+      "label": "TP",
+      "reason": "AGENTS.md present; no CLAUDE.md, Copilot, or Cursor instruction file"
+    },
+    {
+      "repo": "lance-format/lance",
+      "category": "architecture",
+      "message": "No architecture doc or ADR directory (required for >10 points)",
+      "label": "FP",
+      "reason": "Root ARCHITECTURE.md exists"
+    },
+    {
+      "repo": "lance-format/lance",
+      "category": "architecture",
+      "message": "Partial architecture clarity: 7/15",
+      "label": "FP",
+      "reason": "Root ARCHITECTURE.md exists"
+    },
+    {
+      "repo": "lance-format/lance",
+      "category": "workflow",
+      "message": "Missing test command — agents need a clear test command",
+      "label": "FP",
+      "reason": "python/Makefile defines build, test, lint (incl. types); Rust uses cargo"
+    },
+    {
+      "repo": "lance-format/lance",
+      "category": "workflow",
+      "message": "Missing typecheck command — recommend adding explicit typecheck",
+      "label": "FP",
+      "reason": "python/Makefile defines build, test, lint (incl. types); Rust uses cargo"
+    },
+    {
+      "repo": "lance-format/lance",
+      "category": "workflow",
+      "message": "Missing command: dev",
+      "label": "UNCERTAIN",
+      "reason": "Library; no dev server applies"
+    },
+    {
+      "repo": "lance-format/lance",
+      "category": "workflow",
+      "message": "Missing command: build",
+      "label": "FP",
+      "reason": "python/Makefile defines build, test, lint (incl. types); Rust uses cargo"
+    },
+    {
+      "repo": "lance-format/lance",
+      "category": "workflow",
+      "message": "Missing command: lint",
+      "label": "FP",
+      "reason": "python/Makefile defines build, test, lint (incl. types); Rust uses cargo"
+    },
+    {
+      "repo": "lance-format/lance",
+      "category": "testing",
+      "message": "No test command defined (package.json scripts, Makefile, justfile, Taskfile, pyproject.toml tasks, tox.ini, or noxfile.py)",
+      "label": "FP",
+      "reason": "python/Makefile has test targets; Rust uses cargo test"
+    },
+    {
+      "repo": "lance-format/lance",
+      "category": "safety",
+      "message": ".env.example not found",
+      "label": "UNCERTAIN",
+      "reason": "Cloud storage tests use env vars; no env template"
+    },
+    {
+      "repo": "lance-format/lance",
+      "category": "navigability",
+      "message": "No navigability docs (ROUTES, API, SCORING) or module layout detected",
+      "label": "FP",
+      "reason": "Rust workspace rust/* crates with python/ and java/ bindings"
+    },
+    {
+      "repo": "lance-format/lance",
+      "category": "prompt-assets",
+      "message": "No reusable QA prompt template detected",
+      "label": "TP",
+      "reason": "No reusable prompts, skills, commands, or rules for agents in the repository"
+    },
+    {
+      "repo": "lance-format/lance",
+      "category": "prompt-assets",
+      "message": "No docs/prompts or .cursor/rules prompt assets found",
+      "label": "UNCERTAIN",
+      "reason": "skills/ are user-facing usage skills, not contributor prompts"
+    },
+    {
+      "repo": "lance-format/lance",
+      "category": "code-style",
+      "message": "No .editorconfig found",
+      "label": "TP",
+      "reason": "No .editorconfig"
+    },
+    {
+      "repo": "lance-format/lance",
+      "category": "documentation",
+      "message": "README.md exists but could be more complete (273 lines, 3/8 quality sections)",
+      "label": "FP",
+      "reason": "273-line README with installation, quick start, and development links"
+    },
+    {
+      "repo": "lance-format/lance",
+      "category": "documentation",
+      "message": "No CHANGELOG.md found",
+      "label": "TP",
+      "reason": "No changelog or release notes file in the repository"
+    },
+    {
+      "repo": "lance-format/lance",
+      "category": "git-hygiene",
+      "message": ".gitignore exists but may be missing common entries (.env, debug)",
+      "label": "UNCERTAIN",
+      "reason": "Some entries are irrelevant to this stack"
+    },
+    {
+      "repo": "lance-format/lance",
+      "category": "containerization",
+      "message": "Dockerfile present but no .dockerignore",
+      "label": "UNCERTAIN",
+      "reason": "Only an auxiliary Dockerfile (devcontainer, test, or tooling)"
+    },
+    {
+      "repo": "lance-format/lance",
+      "category": "ide-config",
+      "message": "No IDE configuration found (.vscode/)",
+      "label": "UNCERTAIN",
+      "reason": ".devcontainer/ provides editor setup"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "agent-instructions",
+      "message": "AGENTS.md not found",
+      "label": "TP",
+      "reason": "No AGENTS.md anywhere in the repository"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "agent-instructions",
+      "message": "No agent instruction files detected",
+      "label": "TP",
+      "reason": "No AGENTS.md, CLAUDE.md, Copilot, or Cursor instructions in the repository"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "architecture",
+      "message": "No architecture doc or ADR directory (required for >10 points)",
+      "label": "TP",
+      "reason": "No architecture, design, layout, or decision document anywhere in the repository"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "architecture",
+      "message": "Partial architecture clarity: 5/15",
+      "label": "TP",
+      "reason": "No architecture, design, layout, or decision document anywhere in the repository"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "workflow",
+      "message": "Missing typecheck command — recommend adding explicit typecheck",
+      "label": "UNCERTAIN",
+      "reason": "pyright runs in .github/workflows/typecheck.yml but has no local task"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "workflow",
+      "message": "Missing command: dev",
+      "label": "UNCERTAIN",
+      "reason": "Library: lint runs via pre-commit/ruff, builds via standard Python tooling, no dev server"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "workflow",
+      "message": "Missing command: build",
+      "label": "UNCERTAIN",
+      "reason": "Library: lint runs via pre-commit/ruff, builds via standard Python tooling, no dev server"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "workflow",
+      "message": "Missing command: lint",
+      "label": "UNCERTAIN",
+      "reason": "Library: lint runs via pre-commit/ruff, builds via standard Python tooling, no dev server"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "safety",
+      "message": ".env.example not found",
+      "label": "FP",
+      "reason": "Library or CLI that reads no .env file; an env template does not apply"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "safety",
+      "message": "Limited safety boundary documentation for agents",
+      "label": "TP",
+      "reason": "No section on forbidden changes, secrets, or human review"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "navigability",
+      "message": "No navigability docs (ROUTES, API, SCORING) or module layout detected",
+      "label": "FP",
+      "reason": "Python src/ layout: src/requests"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "prompt-assets",
+      "message": "No reusable QA prompt template detected",
+      "label": "TP",
+      "reason": "No reusable prompts, skills, commands, or rules for agents in the repository"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "prompt-assets",
+      "message": "No docs/prompts or .cursor/rules prompt assets found",
+      "label": "TP",
+      "reason": "No reusable prompts, skills, commands, or rules for agents in the repository"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "dependencies",
+      "message": "No Python lockfile found (uv.lock / poetry.lock / Pipfile.lock / pdm.lock, or fully pinned requirements.txt)",
+      "label": "UNCERTAIN",
+      "reason": "Library; lockfiles are optional for published libraries"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "code-style",
+      "message": "No .editorconfig found",
+      "label": "TP",
+      "reason": "No .editorconfig"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "documentation",
+      "message": "README.md exists but could be more complete (77 lines, 1/8 quality sections)",
+      "label": "UNCERTAIN",
+      "reason": "Short README that defers to external docs; completeness is a judgement call"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "git-hygiene",
+      "message": ".gitignore exists but may be missing common entries (.env, .DS_Store)",
+      "label": "UNCERTAIN",
+      "reason": "Some entries are irrelevant to this stack"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "containerization",
+      "message": "No Dockerfile found",
+      "label": "FP",
+      "reason": "Library or CLI distributed as packages; containers do not apply"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "containerization",
+      "message": "No containerization config found (Dockerfile / docker-compose)",
+      "label": "FP",
+      "reason": "Library or CLI distributed as packages; containers do not apply"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "ide-config",
+      "message": "No IDE configuration found (.vscode/)",
+      "label": "TP",
+      "reason": "No editor configuration in the repository"
+    },
+    {
+      "repo": "statsmodels/statsmodels",
+      "category": "agent-instructions",
+      "message": "AGENTS.md only — add tool-specific instructions for full score",
+      "label": "TP",
+      "reason": "AGENTS.md present; no CLAUDE.md, Copilot, or Cursor instruction file"
+    },
+    {
+      "repo": "statsmodels/statsmodels",
+      "category": "architecture",
+      "message": "No architecture doc or ADR directory (required for >10 points)",
+      "label": "TP",
+      "reason": "No architecture, design, layout, or decision document anywhere in the repository"
+    },
+    {
+      "repo": "statsmodels/statsmodels",
+      "category": "architecture",
+      "message": "Partial architecture clarity: 5/15",
+      "label": "TP",
+      "reason": "No architecture, design, layout, or decision document anywhere in the repository"
+    },
+    {
+      "repo": "statsmodels/statsmodels",
+      "category": "workflow",
+      "message": "No task runner commands found (package.json scripts, Makefile, justfile, Taskfile, pyproject.toml tasks, tox.ini, or noxfile.py)",
+      "label": "UNCERTAIN",
+      "reason": "Uses pytest and meson/pip directly; no task runner file"
+    },
+    {
+      "repo": "statsmodels/statsmodels",
+      "category": "testing",
+      "message": "No test command defined (package.json scripts, Makefile, justfile, Taskfile, pyproject.toml tasks, tox.ini, or noxfile.py)",
+      "label": "UNCERTAIN",
+      "reason": "pytest is configured; no task runner file"
+    },
+    {
+      "repo": "statsmodels/statsmodels",
+      "category": "safety",
+      "message": ".env.example not found",
+      "label": "FP",
+      "reason": "Library or CLI that reads no .env file; an env template does not apply"
+    },
+    {
+      "repo": "statsmodels/statsmodels",
+      "category": "safety",
+      "message": "Limited safety boundary documentation for agents",
+      "label": "UNCERTAIN",
+      "reason": "AGENTS.md has detailed process limits but no security boundaries"
+    },
+    {
+      "repo": "statsmodels/statsmodels",
+      "category": "navigability",
+      "message": "No navigability docs (ROUTES, API, SCORING) or module layout detected",
+      "label": "FP",
+      "reason": "Python package statsmodels/ with one subpackage per model family"
+    },
+    {
+      "repo": "statsmodels/statsmodels",
+      "category": "prompt-assets",
+      "message": "No reusable QA prompt template detected",
+      "label": "TP",
+      "reason": "No reusable prompts, skills, commands, or rules for agents in the repository"
+    },
+    {
+      "repo": "statsmodels/statsmodels",
+      "category": "prompt-assets",
+      "message": "No docs/prompts or .cursor/rules prompt assets found",
+      "label": "FP",
+      "reason": ".agents/skills/statsmodels/SKILL.md"
+    },
+    {
+      "repo": "statsmodels/statsmodels",
+      "category": "dependencies",
+      "message": "No Python lockfile found (uv.lock / poetry.lock / Pipfile.lock / pdm.lock, or fully pinned requirements.txt)",
+      "label": "UNCERTAIN",
+      "reason": "Library; lockfiles are optional for published libraries"
+    },
+    {
+      "repo": "statsmodels/statsmodels",
+      "category": "code-style",
+      "message": "No .editorconfig found",
+      "label": "TP",
+      "reason": "No .editorconfig"
+    },
+    {
+      "repo": "statsmodels/statsmodels",
+      "category": "documentation",
+      "message": "No CHANGELOG.md found",
+      "label": "FP",
+      "reason": "Release notes in docs/source/release/"
+    },
+    {
+      "repo": "statsmodels/statsmodels",
+      "category": "git-hygiene",
+      "message": "No commitlint config or git hooks found",
+      "label": "TP",
+      "reason": "No commitlint config, hook manager, or pre-commit config"
+    },
+    {
+      "repo": "statsmodels/statsmodels",
+      "category": "containerization",
+      "message": "No Dockerfile found",
+      "label": "FP",
+      "reason": "Library or CLI distributed as packages; containers do not apply"
+    },
+    {
+      "repo": "statsmodels/statsmodels",
+      "category": "containerization",
+      "message": "No containerization config found (Dockerfile / docker-compose)",
+      "label": "FP",
+      "reason": "Library or CLI distributed as packages; containers do not apply"
+    },
+    {
+      "repo": "statsmodels/statsmodels",
+      "category": "ide-config",
+      "message": "No IDE configuration found (.vscode/)",
+      "label": "TP",
+      "reason": "No editor configuration in the repository"
+    },
+    {
+      "repo": "meshery/meshery",
+      "category": "architecture",
+      "message": "No architecture doc or ADR directory (required for >10 points)",
+      "label": "FP",
+      "reason": "ui/docs/ARCHITECTURE.md and docs/content/en/concepts/architecture/ exist"
+    },
+    {
+      "repo": "meshery/meshery",
+      "category": "architecture",
+      "message": "Partial architecture clarity: 5/15",
+      "label": "FP",
+      "reason": "ui/docs/ARCHITECTURE.md and docs/content/en/concepts/architecture/ exist"
+    },
+    {
+      "repo": "meshery/meshery",
+      "category": "workflow",
+      "message": "Missing typecheck command — recommend adding explicit typecheck",
+      "label": "TP",
+      "reason": "No typecheck script in ui/ or provider-ui/; Go server only built"
+    },
+    {
+      "repo": "meshery/meshery",
+      "category": "safety",
+      "message": ".env.example not found",
+      "label": "UNCERTAIN",
+      "reason": "Only ui/tests/e2e/.env.example; server config uses many env vars"
+    },
+    {
+      "repo": "meshery/meshery",
+      "category": "safety",
+      "message": "Claude Code settings do not deny reading .env files — add \"Read(./.env)\" to permissions.deny",
+      "label": "TP",
+      "reason": ".claude/settings.json has no permissions.deny entry for .env"
+    },
+    {
+      "repo": "meshery/meshery",
+      "category": "navigability",
+      "message": "Partial codebase navigability signals",
+      "label": "UNCERTAIN",
+      "reason": "server/, ui/, mesheryctl/ layout with docs; partial score is defensible"
+    },
+    {
+      "repo": "meshery/meshery",
+      "category": "prompt-assets",
+      "message": "No reusable QA prompt template detected",
+      "label": "FP",
+      "reason": ".agents/ has code-reviewer.md and security-reviewer.md prompts"
+    },
+    {
+      "repo": "meshery/meshery",
+      "category": "prompt-assets",
+      "message": "No docs/prompts or .cursor/rules prompt assets found",
+      "label": "FP",
+      "reason": ".agents/ has code-reviewer.md and security-reviewer.md prompts"
+    },
+    {
+      "repo": "meshery/meshery",
+      "category": "code-style",
+      "message": "No Go formatter step detected (gofmt, gofumpt, or goimports in a task, hook, or CI)",
+      "label": "TP",
+      "reason": "No gofmt/goimports step in Makefile, golangci config, or workflows"
+    },
+    {
+      "repo": "meshery/meshery",
+      "category": "code-style",
+      "message": "No .editorconfig found",
+      "label": "TP",
+      "reason": "No .editorconfig"
+    },
+    {
+      "repo": "meshery/meshery",
+      "category": "git-hygiene",
+      "message": "No commitlint config or git hooks found",
+      "label": "TP",
+      "reason": "No commitlint config, hook manager, or pre-commit config"
+    },
+    {
+      "repo": "meshery/meshery",
+      "category": "ide-config",
+      "message": "No IDE configuration found (.vscode/)",
+      "label": "UNCERTAIN",
+      "reason": ".gitpod.yml provides a cloud IDE setup"
+    },
+    {
+      "repo": "visgl/deck.gl",
+      "category": "agent-instructions",
+      "message": "AGENTS.md only — add tool-specific instructions for full score",
+      "label": "TP",
+      "reason": "AGENTS.md present; no CLAUDE.md, Copilot, or Cursor instruction file"
+    },
+    {
+      "repo": "visgl/deck.gl",
+      "category": "architecture",
+      "message": "No architecture doc or ADR directory (required for >10 points)",
+      "label": "FP",
+      "reason": "dev-docs/RFCs/ holds design decision records per release"
+    },
+    {
+      "repo": "visgl/deck.gl",
+      "category": "architecture",
+      "message": "Partial architecture clarity: 7/15",
+      "label": "FP",
+      "reason": "dev-docs/RFCs/ holds design decision records per release"
+    },
+    {
+      "repo": "visgl/deck.gl",
+      "category": "workflow",
+      "message": "Missing typecheck script — recommend adding explicit typecheck",
+      "label": "TP",
+      "reason": "No explicit typecheck script; tsc only runs inside ocular-build"
+    },
+    {
+      "repo": "visgl/deck.gl",
+      "category": "workflow",
+      "message": "Missing script: dev",
+      "label": "UNCERTAIN",
+      "reason": "start script serves examples; no dev script"
+    },
+    {
+      "repo": "visgl/deck.gl",
+      "category": "safety",
+      "message": ".env.example not found",
+      "label": "UNCERTAIN",
+      "reason": "Some examples read tokens from env vars; library otherwise"
+    },
+    {
+      "repo": "visgl/deck.gl",
+      "category": "safety",
+      "message": "Limited safety boundary documentation for agents",
+      "label": "TP",
+      "reason": "No section on forbidden changes, secrets, or human review"
+    },
+    {
+      "repo": "visgl/deck.gl",
+      "category": "navigability",
+      "message": "No navigability docs (ROUTES, API, SCORING) or module layout detected",
+      "label": "FP",
+      "reason": "modules/* workspace packages"
+    },
+    {
+      "repo": "visgl/deck.gl",
+      "category": "prompt-assets",
+      "message": "No reusable QA prompt template detected",
+      "label": "TP",
+      "reason": "No reusable prompts, skills, commands, or rules for agents in the repository"
+    },
+    {
+      "repo": "visgl/deck.gl",
+      "category": "prompt-assets",
+      "message": "No docs/prompts or .cursor/rules prompt assets found",
+      "label": "TP",
+      "reason": "No reusable prompts, skills, commands, or rules for agents in the repository"
+    },
+    {
+      "repo": "visgl/deck.gl",
+      "category": "code-style",
+      "message": "No .editorconfig found",
+      "label": "TP",
+      "reason": "No .editorconfig"
+    },
+    {
+      "repo": "visgl/deck.gl",
+      "category": "documentation",
+      "message": "README.md exists but could be more complete (112 lines, 2/8 quality sections)",
+      "label": "UNCERTAIN",
+      "reason": "Short README that defers to external docs; completeness is a judgement call"
+    },
+    {
+      "repo": "visgl/deck.gl",
+      "category": "git-hygiene",
+      "message": ".gitignore exists but may be missing common entries (__pycache__, .venv, .env)",
+      "label": "FP",
+      "reason": "bindings/pydeck/.gitignore covers the Python entries"
+    },
+    {
+      "repo": "visgl/deck.gl",
+      "category": "git-hygiene",
+      "message": "No commitlint config or git hooks found",
+      "label": "TP",
+      "reason": "No commitlint config, hook manager, or pre-commit config"
+    },
+    {
+      "repo": "visgl/deck.gl",
+      "category": "containerization",
+      "message": "Dockerfile present but no .dockerignore",
+      "label": "UNCERTAIN",
+      "reason": "Only an auxiliary Dockerfile (devcontainer, test, or tooling)"
+    },
+    {
+      "repo": "visgl/deck.gl",
+      "category": "ide-config",
+      "message": "No IDE configuration found (.vscode/)",
+      "label": "TP",
+      "reason": "No editor configuration in the repository"
+    },
+    {
+      "repo": "cloudflare/vinext",
+      "category": "architecture",
+      "message": "No architecture doc or ADR directory (required for >10 points)",
+      "label": "UNCERTAIN",
+      "reason": "Only packages/vinext/src/shims/ALS-ARCHITECTURE.md, which covers one subsystem"
+    },
+    {
+      "repo": "cloudflare/vinext",
+      "category": "architecture",
+      "message": "Partial architecture clarity: 8/15",
+      "label": "UNCERTAIN",
+      "reason": "Only packages/vinext/src/shims/ALS-ARCHITECTURE.md, which covers one subsystem"
+    },
+    {
+      "repo": "cloudflare/vinext",
+      "category": "workflow",
+      "message": "Missing typecheck script — recommend adding explicit typecheck",
+      "label": "UNCERTAIN",
+      "reason": "check script runs vp check, which may include type checking"
+    },
+    {
+      "repo": "cloudflare/vinext",
+      "category": "workflow",
+      "message": "Missing script: dev",
+      "label": "TP",
+      "reason": "No dev script at the root"
+    },
+    {
+      "repo": "cloudflare/vinext",
+      "category": "safety",
+      "message": ".env.example not found",
+      "label": "FP",
+      "reason": "apps/web/.env.example exists"
+    },
+    {
+      "repo": "cloudflare/vinext",
+      "category": "navigability",
+      "message": "No navigability docs (ROUTES, API, SCORING) or module layout detected",
+      "label": "FP",
+      "reason": "packages/* and apps/* workspace layout"
+    },
+    {
+      "repo": "cloudflare/vinext",
+      "category": "prompt-assets",
+      "message": "No reusable QA prompt template detected",
+      "label": "FP",
+      "reason": ".opencode/agents and .opencode/commands include review-pr and fix-issue prompts"
+    },
+    {
+      "repo": "cloudflare/vinext",
+      "category": "prompt-assets",
+      "message": "No docs/prompts or .cursor/rules prompt assets found",
+      "label": "FP",
+      "reason": ".opencode/agents and .opencode/commands include review-pr and fix-issue prompts"
+    },
+    {
+      "repo": "cloudflare/vinext",
+      "category": "dependencies",
+      "message": "No Node.js version pin (.nvmrc, .node-version, or engines in package.json)",
+      "label": "TP",
+      "reason": "No .nvmrc, .node-version, or engines field for the Node.js part"
+    },
+    {
+      "repo": "cloudflare/vinext",
+      "category": "code-style",
+      "message": "No ESLint config detected",
+      "label": "FP",
+      "reason": "vp lint (oxlint) and vp fmt (oxfmt) with oxlint-plugins/"
+    },
+    {
+      "repo": "cloudflare/vinext",
+      "category": "code-style",
+      "message": "No Prettier config detected",
+      "label": "FP",
+      "reason": "vp lint (oxlint) and vp fmt (oxfmt) with oxlint-plugins/"
+    },
+    {
+      "repo": "cloudflare/vinext",
+      "category": "code-style",
+      "message": "No .editorconfig found",
+      "label": "TP",
+      "reason": "No .editorconfig"
+    },
+    {
+      "repo": "cloudflare/vinext",
+      "category": "code-style",
+      "message": "No code style tooling detected (ESLint / Prettier / Biome / .editorconfig)",
+      "label": "TP",
+      "reason": "No .editorconfig"
+    },
+    {
+      "repo": "cloudflare/vinext",
+      "category": "documentation",
+      "message": "No CHANGELOG.md found",
+      "label": "FP",
+      "reason": "Changesets write packages/*/CHANGELOG.md"
+    },
+    {
+      "repo": "cloudflare/vinext",
+      "category": "git-hygiene",
+      "message": "No commitlint config or git hooks found",
+      "label": "FP",
+      "reason": ".vite-hooks/ holds git hooks run by vite-plus"
+    },
+    {
+      "repo": "cloudflare/vinext",
+      "category": "containerization",
+      "message": "Dockerfile present but no .dockerignore",
+      "label": "UNCERTAIN",
+      "reason": "Only an auxiliary Dockerfile (devcontainer, test, or tooling)"
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "category": "agent-instructions",
+      "message": "AGENTS.md not found",
+      "label": "TP",
+      "reason": "No AGENTS.md anywhere in the repository"
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "category": "agent-instructions",
+      "message": "Tool-specific instructions only — add AGENTS.md for higher score",
+      "label": "TP",
+      "reason": "Only .claude/ skills; no AGENTS.md"
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "category": "architecture",
+      "message": "No architecture doc or ADR directory (required for >10 points)",
+      "label": "TP",
+      "reason": "No architecture, design, layout, or decision document anywhere in the repository"
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "category": "architecture",
+      "message": "Partial architecture clarity: 7/15",
+      "label": "TP",
+      "reason": "No architecture, design, layout, or decision document anywhere in the repository"
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "category": "workflow",
+      "message": "Missing typecheck script — recommend adding explicit typecheck",
+      "label": "TP",
+      "reason": "No explicit typecheck; tsc only inside frontend build"
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "category": "workflow",
+      "message": "Missing script: build",
+      "label": "FP",
+      "reason": "frontend/package.json has a build script and compose.yml builds images"
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "category": "safety",
+      "message": ".env.example not found",
+      "label": "UNCERTAIN",
+      "reason": "A committed .env with placeholder values serves as the template"
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "category": "safety",
+      "message": "Limited safety boundary documentation for agents",
+      "label": "TP",
+      "reason": "No section on forbidden changes, secrets, or human review"
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "category": "navigability",
+      "message": "No navigability docs (ROUTES, API, SCORING) or module layout detected",
+      "label": "FP",
+      "reason": "backend/app and frontend/src split with per-part READMEs"
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "category": "prompt-assets",
+      "message": "No reusable QA prompt template detected",
+      "label": "TP",
+      "reason": "No reusable prompts, skills, commands, or rules for agents in the repository"
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "category": "prompt-assets",
+      "message": "No docs/prompts or .cursor/rules prompt assets found",
+      "label": "FP",
+      "reason": ".claude/skills and .agents/skills hold reusable skills"
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "category": "dependencies",
+      "message": "No Node.js version pin (.nvmrc, .node-version, or engines in package.json)",
+      "label": "TP",
+      "reason": "No .nvmrc, .node-version, or engines field for the Node.js part"
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "category": "code-style",
+      "message": "No ESLint config detected",
+      "label": "FP",
+      "reason": "frontend/biome.json lints and formats the TypeScript code"
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "category": "code-style",
+      "message": "No Prettier config detected",
+      "label": "FP",
+      "reason": "frontend/biome.json lints and formats the TypeScript code"
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "category": "code-style",
+      "message": "No .editorconfig found",
+      "label": "TP",
+      "reason": "No .editorconfig"
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "category": "documentation",
+      "message": "README.md exists but could be more complete (89 lines, 2/8 quality sections)",
+      "label": "UNCERTAIN",
+      "reason": "Short README that defers to external docs; completeness is a judgement call"
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "category": "documentation",
+      "message": "No CHANGELOG.md found",
+      "label": "FP",
+      "reason": "release-notes.md at the root"
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "category": "git-hygiene",
+      "message": ".gitignore exists but may be missing common entries (dist, __pycache__, .venv, .env, .DS_Store)",
+      "label": "FP",
+      "reason": "backend/ and frontend/ .gitignore cover these; .env is deliberately committed"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "agent-instructions",
+      "message": "AGENTS.md not found",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "agent-instructions",
+      "message": "No agent instruction files detected",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "architecture",
+      "message": "README.md not found (required for >5 points)",
+      "label": "FP",
+      "reason": "Org profile repositories keep their README at profile/README.md"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "architecture",
+      "message": "No architecture doc or ADR directory (required for >10 points)",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "workflow",
+      "message": "No task runner commands found (package.json scripts, Makefile, justfile, Taskfile, pyproject.toml tasks, tox.ini, or noxfile.py)",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "testing",
+      "message": "No test files detected",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "testing",
+      "message": "No test runner config found (vitest, jest, playwright, cypress, or pytest)",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "testing",
+      "message": "No test command defined (package.json scripts, Makefile, justfile, Taskfile, pyproject.toml tasks, tox.ini, or noxfile.py)",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "safety",
+      "message": ".env.example not found",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "safety",
+      "message": "Limited safety boundary documentation for agents",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "navigability",
+      "message": "No navigability docs (ROUTES, API, SCORING) or module layout detected",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "prompt-assets",
+      "message": "No reusable QA prompt template detected",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "prompt-assets",
+      "message": "No docs/prompts or .cursor/rules prompt assets found",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "dependencies",
+      "message": "No dependency manifest or lockfile found",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "dependencies",
+      "message": "No runtime or toolchain version pin found",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "dependencies",
+      "message": "Limited dependency hygiene configuration",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "code-style",
+      "message": "No ESLint config detected",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "code-style",
+      "message": "No Prettier config detected",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "documentation",
+      "message": "README.md not found",
+      "label": "FP",
+      "reason": "Org profile repositories keep their README at profile/README.md"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "documentation",
+      "message": "No CHANGELOG.md found",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "git-hygiene",
+      "message": "No commitlint config or git hooks found",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "containerization",
+      "message": "Dockerfile present but no .dockerignore",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "ide-config",
+      "message": "No IDE configuration found (.vscode/)",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "ixartz/Next-js-Boilerplate",
+      "category": "navigability",
+      "message": "Partial codebase navigability signals",
+      "label": "UNCERTAIN",
+      "reason": "A conventional module layout exists; whether extra navigation docs are needed is a judgement call"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "navigability",
+      "message": "Partial codebase navigability signals",
+      "label": "UNCERTAIN",
+      "reason": "A conventional module layout exists; whether extra navigation docs are needed is a judgement call"
+    },
+    {
+      "repo": "cli/cli",
+      "category": "navigability",
+      "message": "Partial codebase navigability signals",
+      "label": "UNCERTAIN",
+      "reason": "A conventional module layout exists; whether extra navigation docs are needed is a judgement call"
+    },
+    {
+      "repo": "tinyauthapp/tinyauth",
+      "category": "navigability",
+      "message": "Partial codebase navigability signals",
+      "label": "UNCERTAIN",
+      "reason": "A conventional module layout exists; whether extra navigation docs are needed is a judgement call"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "category": "navigability",
+      "message": "Partial codebase navigability signals",
+      "label": "UNCERTAIN",
+      "reason": "A conventional module layout exists; whether extra navigation docs are needed is a judgement call"
+    },
+    {
+      "repo": "lance-format/lance",
+      "category": "navigability",
+      "message": "Partial codebase navigability signals",
+      "label": "UNCERTAIN",
+      "reason": "A conventional module layout exists; whether extra navigation docs are needed is a judgement call"
+    },
+    {
+      "repo": "psf/requests",
+      "category": "navigability",
+      "message": "Partial codebase navigability signals",
+      "label": "UNCERTAIN",
+      "reason": "A conventional module layout exists; whether extra navigation docs are needed is a judgement call"
+    },
+    {
+      "repo": "statsmodels/statsmodels",
+      "category": "navigability",
+      "message": "Partial codebase navigability signals",
+      "label": "UNCERTAIN",
+      "reason": "A conventional module layout exists; whether extra navigation docs are needed is a judgement call"
+    },
+    {
+      "repo": "visgl/deck.gl",
+      "category": "navigability",
+      "message": "Partial codebase navigability signals",
+      "label": "UNCERTAIN",
+      "reason": "A conventional module layout exists; whether extra navigation docs are needed is a judgement call"
+    },
+    {
+      "repo": "cloudflare/vinext",
+      "category": "navigability",
+      "message": "Partial codebase navigability signals",
+      "label": "UNCERTAIN",
+      "reason": "A conventional module layout exists; whether extra navigation docs are needed is a judgement call"
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "category": "navigability",
+      "message": "Partial codebase navigability signals",
+      "label": "UNCERTAIN",
+      "reason": "A conventional module layout exists; whether extra navigation docs are needed is a judgement call"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "architecture",
+      "message": "Partial architecture clarity: 5/15",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile repository: code-oriented check does not apply"
+    },
+    {
+      "repo": "meshery/.github",
+      "category": "documentation",
+      "message": "profile/README.md exists but could be more complete (184 lines, 3/8 quality sections)",
+      "label": "UNCERTAIN",
+      "reason": "Organization profile README; completeness is a judgement call"
+    },
+    {
+      "repo": "vercel/commerce",
+      "category": "workflow",
+      "message": "Missing test script — agents need a clear test command",
+      "label": "TP",
+      "reason": "Known gap missed by ark: the test script only runs prettier:check and the repository has no tests"
+    }
+  ]
+}

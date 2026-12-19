@@ -1,0 +1,70 @@
+{
+  "description": "Public repositories used to measure ark detection accuracy. Each entry is pinned to a commit so results are reproducible. bench/run.mjs clones them shallowly with hooks disabled and never runs their code.",
+  "repos": [
+    {
+      "repo": "ixartz/Next-js-Boilerplate",
+      "sha": "bdb82ed7a8527830f67c11cd9964d57386f30d97",
+      "kind": "Next.js App Router app (src/app)"
+    },
+    {
+      "repo": "vercel/commerce",
+      "sha": "f7521d57d29f0eb3d23c1399cf9bb299d61fcd21",
+      "kind": "Next.js App Router app (root app/)"
+    },
+    {
+      "repo": "cli/cli",
+      "sha": "c74e78b8edd6d50cc41e4db2be4865513e43ee9b",
+      "kind": "Go CLI (cmd/ + internal/ + pkg/)"
+    },
+    {
+      "repo": "tinyauthapp/tinyauth",
+      "sha": "d0efed4b0127d671d996c9a8750e08bc66d3591a",
+      "kind": "Go service with frontend/ subfolder"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "sha": "3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f",
+      "kind": "Rust workspace (crates/*)"
+    },
+    {
+      "repo": "lance-format/lance",
+      "sha": "cf146835cde2df718b67df3c7bfe316f3e64e4d8",
+      "kind": "Rust workspace with Python and Java bindings"
+    },
+    {
+      "repo": "psf/requests",
+      "sha": "76dfda3dbbe33933fa68700320ad889a3b97aa6a",
+      "kind": "Python library (src/ layout)"
+    },
+    {
+      "repo": "statsmodels/statsmodels",
+      "sha": "2283a129787fe50817457dbe61f0d69869ed0ccd",
+      "kind": "Python library (flat layout)"
+    },
+    {
+      "repo": "meshery/meshery",
+      "sha": "fc65c304671684d41e57058fbb876466605cd6fe",
+      "kind": "Polyglot monorepo (Go server, Next.js UI, docs site)"
+    },
+    {
+      "repo": "visgl/deck.gl",
+      "sha": "51a18a468ea6ac26a9212a7df0a3710327621147",
+      "kind": "TypeScript monorepo (modules/*)"
+    },
+    {
+      "repo": "cloudflare/vinext",
+      "sha": "fd05671a6b23152c56c052bb6d0b6aa56ad7f1e2",
+      "kind": "pnpm monorepo (packages/* + apps/*)"
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "sha": "19245037d83a87900fa78a23940a315cc98c8cc4",
+      "kind": "Project split into backend/ and frontend/ subfolders"
+    },
+    {
+      "repo": "meshery/.github",
+      "sha": "aad59af636d793977c9d95c59e132489e6bd7b94",
+      "kind": "Organization profile repository (profile/README.md)"
+    }
+  ]
+}
