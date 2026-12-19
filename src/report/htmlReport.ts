@@ -135,7 +135,7 @@ export function formatHtmlReport(result: AuditResult): string {
       <div class="score-label">/ 100 overall score</div>${
         result.points !== undefined && result.maxPoints !== undefined
           ? `
-      <div class="score-label">${result.points} / ${result.maxPoints} points (score is capped at 100)</div>${belowMaximumHtml(result)}`
+      <div class="score-label">${Number(result.points)} / ${Number(result.maxPoints)} points (score is capped at 100)</div>${belowMaximumHtml(result)}`
           : ''
       }
     </div>
@@ -177,6 +177,8 @@ function belowMaximumHtml(result: AuditResult): string {
   if (gaps.length === 0) return '';
   return `
       <div class="score-label">Below maximum: ${gaps
-        .map((c) => `${escHtml(c.label)} ${c.score}/${c.maxScore}`)
+        .map(
+          (c) => `${escHtml(c.label)} ${Number(c.score)}/${Number(c.maxScore)}`,
+        )
         .join(', ')}</div>`;
 }

@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { escapePath } from 'tinyglobby';
 import { findFiles } from '../fs/findFiles.js';
+import { readTextFile } from '../fs/readTextFile.js';
 import {
   ECOSYSTEM_SCAN_IGNORE,
   type DetectedEcosystems,
@@ -28,12 +29,61 @@ async function find(
   repoPath: string,
   patterns: string[],
   deep?: number,
+  caseInsensitive = false,
 ): Promise<string[]> {
   const files = await findFiles(repoPath, patterns, {
     ignore: LAYOUT_IGNORE,
+    caseInsensitive,
     ...(deep !== undefined ? { deep } : {}),
   });
   return files.map((f) => path.relative(repoPath, f).split(path.sep).join('/'));
+}
+
+/**
+ * The first of `rels` that exists, matched case-insensitively on every
+ * platform (`Readme.md`, `changelog.md`), as its real repository path. An
+ * exact-case match wins when both exist.
+ */
+export async function findFileIgnoringCase(
+  repoPath: string,
+  rels: readonly string[],
+): Promise<string | null> {
+  for (const rel of rels) {
+    const matches = await find(repoPath, [escapePath(rel)], undefined, true);
+    if (matches.length > 0) {
+      return matches.includes(rel) ? rel : matches[0];
+    }
+  }
+  return null;
+}
+
+/** Upper bound on pages read to check that they have content. */
+const MAX_PAGES_READ = 500;
+
+/** True when the file has at least one non-blank line. */
+async function hasContent(repoPath: string, rel: string): Promise<boolean> {
+  const text = await readTextFile(path.join(repoPath, rel));
+  return text !== null && /\S/.test(text);
+}
+
+/**
+ * The files of `rels` with content, in order, stopping after `limit` found
+ * or `MAX_PAGES_READ` read. Empty placeholder files do not count as docs.
+ */
+export async function withContent(
+  repoPath: string,
+  rels: readonly string[],
+  limit = Infinity,
+): Promise<{ files: string[]; truncated: boolean }> {
+  const files: string[] = [];
+  let read = 0;
+  for (const rel of rels) {
+    if (files.length >= limit) break;
+    if (read >= MAX_PAGES_READ) return { files, truncated: true };
+    read++;
+    if (await hasContent(repoPath, rel)) files.push(rel);
+  }
+  return { files, truncated: false };
 }
 
 /**
@@ -82,27 +132,28 @@ export async function findReadme(
   repoPath: string,
   ecosystems: DetectedEcosystems,
 ): Promise<ReadmeLocation | null> {
-  if (await repoFileExists(repoPath, 'README.md')) {
-    return { rel: 'README.md', kind: 'root' };
-  }
+  // README names are matched in any case (`Readme.md`), on every platform.
+  const root = await findFileIgnoringCase(repoPath, ['README.md']);
+  if (root) return { rel: root, kind: 'root' };
   for (const [rel, kind] of [
     ['.github/README.md', 'github'],
     ['docs/README.md', 'docs'],
   ] as const) {
-    if (await repoFileExists(repoPath, rel)) return { rel, kind };
+    const found = await findFileIgnoringCase(repoPath, [rel]);
+    if (found) return { rel: found, kind };
   }
   // Only when the root is not a project itself: a Go module at the root with
   // a `web/README.md` beside it still lacks a README.
   const folders = projectRoots(ecosystems).slice(1);
   if (folders.length === 1 && !hasRootManifest(ecosystems)) {
-    const rel = `${folders[0]}/README.md`;
-    if (await repoFileExists(repoPath, rel)) return { rel, kind: 'project' };
+    const found = await findFileIgnoringCase(repoPath, [
+      `${folders[0]}/README.md`,
+    ]);
+    if (found) return { rel: found, kind: 'project' };
   }
-  if (
-    ecosystems.ids.length === 0 &&
-    (await repoFileExists(repoPath, 'profile/README.md'))
-  ) {
-    return { rel: 'profile/README.md', kind: 'profile' };
+  if (ecosystems.ids.length === 0) {
+    const found = await findFileIgnoringCase(repoPath, ['profile/README.md']);
+    if (found) return { rel: found, kind: 'profile' };
   }
   return null;
 }
@@ -110,7 +161,7 @@ export async function findReadme(
 export function describeReadme(readme: ReadmeLocation): string {
   switch (readme.kind) {
     case 'root':
-      return 'README.md found';
+      return `${readme.rel} found`;
     case 'github':
     case 'docs':
       return `README found: ${readme.rel} (GitHub shows it as the repository README)`;
@@ -127,7 +178,8 @@ const ARCH_NAMES = '{architecture,Architecture,ARCHITECTURE}';
  * Architecture and project layout documents: `ARCHITECTURE.md` at a project
  * root, any `docs/**` file with "architecture" in its name or inside an
  * `architecture/` folder, and `docs/**` project layout or structure guides.
- * Exact `docs/ARCHITECTURE.md` and `docs/architecture.md` come first.
+ * Exact `docs/ARCHITECTURE.md` and `docs/architecture.md` come first. Empty
+ * files do not count; at most five are returned.
  */
 export async function findArchitectureDocs(
   repoPath: string,
@@ -144,10 +196,57 @@ export async function findArchitectureDocs(
     ),
   ]);
   const found = await find(repoPath, patterns);
-  return [
+  const ordered = [
     ...preferred.filter((p) => found.includes(p)),
     ...found.filter((p) => !preferred.includes(p)),
   ];
+  return (await withContent(repoPath, ordered, 5)).files;
+}
+
+const DECISION_FOLDER = /^(?:adrs?|decisions|decision-records|rfcs?)$/i;
+
+function inDecisionFolder(rel: string): boolean {
+  return rel
+    .split('/')
+    .slice(0, -1)
+    .some((p) => DECISION_FOLDER.test(p));
+}
+
+/** Words that may come before the decision word in a decision log's name. */
+const DECISION_QUALIFIERS = new Set([
+  'architecture',
+  'architectural',
+  'design',
+  'technical',
+  'tech',
+  'key',
+  'project',
+]);
+
+/**
+ * A decision log file name: after an optional number prefix and qualifiers
+ * such as "architecture" or "design", the whole word `decisions`, `adr`, or
+ * `decision` followed by `record(s)` or `log`. `06-decisions.md` and
+ * `design-decisions.md` count; `no-decisions.md` and `decision-tree.md` do
+ * not.
+ */
+export function isDecisionLogName(base: string): boolean {
+  const words = base
+    .replace(/\.(?:md|mdx|rst)$/i, '')
+    .toLowerCase()
+    .split(/[-_.\s]+/)
+    .filter((w) => w !== '' && !/^\d+$/.test(w));
+  let i = 0;
+  while (i < words.length && DECISION_QUALIFIERS.has(words[i])) i++;
+  const word = words[i];
+  const next = words[i + 1];
+  return (
+    word === 'decisions' ||
+    word === 'adr' ||
+    word === 'adrs' ||
+    (word === 'decision' &&
+      (next === 'record' || next === 'records' || next === 'log'))
+  );
 }
 
 const DECISION_DIRS =
@@ -156,9 +255,9 @@ const DECISION_DIRS =
 /**
  * Architecture decision records and design proposals: files in an `adr/`,
  * `decisions/`, or `rfcs/` folder under `docs/`, `doc/`, `dev-docs/`, or at
- * the root, and `docs/**` decision logs (`*decisions*`, `*decision-record*`,
- * `*decision-log*`; a `decision-tree.md` does not count). Returns the
- * folders (or files) that hold them.
+ * the root, and `docs/**` decision logs named as `isDecisionLogName`
+ * describes. Empty files do not count. Returns the folders (or files) that
+ * hold them.
  */
 export async function findDecisionRecords(
   repoPath: string,
@@ -167,18 +266,17 @@ export async function findDecisionRecords(
   const patterns = roots.flatMap((root) => [
     under(root, `{docs,doc,dev-docs}/**/${DECISION_DIRS}/**/*.${DOC_EXT}`),
     under(root, `${DECISION_DIRS}/**/*.${DOC_EXT}`),
-    under(
-      root,
-      `docs/**/*{decisions,Decisions,DECISIONS,decision-record,decision-log,DECISION_RECORD,DECISION_LOG}*.${DOC_EXT}`,
-    ),
+    under(root, `docs/**/*{decision,Decision,DECISION}*.${DOC_EXT}`),
   ]);
-  const found = await find(repoPath, patterns);
+  const candidates = (await find(repoPath, patterns)).filter(
+    (rel) =>
+      inDecisionFolder(rel) || isDecisionLogName(path.posix.basename(rel)),
+  );
+  const { files } = await withContent(repoPath, candidates);
   const holders = new Set<string>();
-  for (const rel of found) {
+  for (const rel of files) {
     const parts = rel.split('/');
-    const idx = parts.findIndex((p) =>
-      /^(?:adrs?|decisions|decision-records|rfcs?)$/i.test(p),
-    );
+    const idx = parts.slice(0, -1).findIndex((p) => DECISION_FOLDER.test(p));
     holders.add(idx >= 0 ? parts.slice(0, idx + 1).join('/') : rel);
   }
   return [...holders].sort();
@@ -361,7 +459,8 @@ async function usesNext(repoPath: string, prefix: string): Promise<boolean> {
 /**
  * Markdown, MDX, and reStructuredText files under `docs/` of each root.
  * Prompt templates (`docs/prompts/`) are scored as prompt assets instead, and
- * are what `ark init` scaffolds, so they are left out.
+ * are what `ark init` scaffolds, so they are left out, as are reports ark
+ * itself writes (`docs/agent-readiness-report.md`).
  */
 export async function findDocsFiles(
   repoPath: string,
@@ -371,7 +470,11 @@ export async function findDocsFiles(
     repoPath,
     roots.map((root) => under(root, `docs/**/*.${DOC_EXT}`)),
   );
-  return files.filter((f) => !/(?:^|\/)docs\/prompts\//.test(f));
+  return files.filter(
+    (f) =>
+      !/(?:^|\/)docs\/prompts\//.test(f) &&
+      !/(?:^|\/)agent-readiness-report\.[^/]+$/.test(f),
+  );
 }
 
 /** The `docs` folder a page from `findDocsFiles` belongs to. */
@@ -399,17 +502,20 @@ export async function findChangelogs(repoPath: string): Promise<string[]> {
     'NEWS',
     'RELEASES.md',
     'RELEASE_NOTES.md',
-    'release-notes.md',
+    'RELEASE-NOTES.md',
     'docs/CHANGELOG.md',
   ];
-  const root: string[] = [];
-  for (const rel of rootNames) {
-    if (await repoFileExists(repoPath, rel)) root.push(rel);
-  }
-  if (root.length > 0) return root;
-  return find(repoPath, [
-    `docs/**/{changelog,CHANGELOG,changes,CHANGES,history,HISTORY,release-notes,RELEASE_NOTES,releases,whats-new}.${DOC_EXT}`,
-    `docs/**/{release,releases,release-notes,changelog}/**/*.${DOC_EXT}`,
-    '{packages,apps,crates,modules}/*/CHANGELOG.md',
-  ]);
+  // Names are matched in any case (`changelog.md`), on every platform.
+  const root = await findFileIgnoringCase(repoPath, rootNames);
+  if (root) return [root];
+  return find(
+    repoPath,
+    [
+      `docs/**/{changelog,changes,history,release-notes,release_notes,releases,whats-new}.${DOC_EXT}`,
+      `docs/**/{release,releases,release-notes,changelog}/**/*.${DOC_EXT}`,
+      '{packages,apps,crates,modules}/*/CHANGELOG.md',
+    ],
+    undefined,
+    true,
+  );
 }

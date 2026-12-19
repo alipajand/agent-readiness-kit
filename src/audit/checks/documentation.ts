@@ -1,13 +1,15 @@
 import path from 'node:path';
 import { fileExists } from '../../fs/fileExists.js';
-import { readRoot, repoFileExists } from '../projectFiles.js';
+import { readRoot } from '../projectFiles.js';
 import { detectEcosystems, type DetectedEcosystems } from '../ecosystems.js';
 import {
   docsFolderOf,
   findChangelogs,
   findDocsFiles,
+  findFileIgnoringCase,
   findReadme,
   projectRoots,
+  withContent,
 } from '../projectLayout.js';
 import type { CategoryResult, Finding } from '../../types.js';
 
@@ -88,20 +90,13 @@ export async function checkDocumentation(
   }
 
   // CONTRIBUTING
-  const contributingPaths = [
+  // Matched in any case (`Contributing.md`), on every platform.
+  const foundContributing = await findFileIgnoringCase(repoPath, [
     'CONTRIBUTING.md',
     'CONTRIBUTING.rst',
     'docs/CONTRIBUTING.md',
-    'docs/contributing.md',
     '.github/CONTRIBUTING.md',
-  ];
-  let foundContributing: string | null = null;
-  for (const rel of contributingPaths) {
-    if (await repoFileExists(repoPath, rel)) {
-      foundContributing = rel;
-      break;
-    }
-  }
+  ]);
   if (foundContributing) {
     score += 2;
     findings.push({
@@ -128,13 +123,17 @@ export async function checkDocumentation(
   }
 
   // Pages under docs/ (or a project folder's docs/)
-  const docsPages = await findDocsFiles(repoPath, roots);
+  // Only pages with content count, so empty placeholder files earn nothing.
+  const { files: docsPages, truncated } = await withContent(
+    repoPath,
+    await findDocsFiles(repoPath, roots),
+  );
   if (docsPages.length >= MIN_DOCS_PAGES) {
     score += DOCS_DIR_POINTS;
     const dirs = [...new Set(docsPages.map(docsFolderOf))];
     findings.push({
       status: 'pass',
-      message: `Documentation pages: ${docsPages.length} in ${dirs.map((d) => `${d}/`).join(', ')}`,
+      message: `Documentation pages: ${docsPages.length}${truncated ? '+' : ''} in ${dirs.map((d) => `${d}/`).join(', ')}`,
       files: dirs.slice(0, 5),
     });
   }

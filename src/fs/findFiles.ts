@@ -29,11 +29,13 @@ const reportSymlinksWithoutFollowing: FileSystemAdapter = {
  * itself (`.github/workflows/*.yml` with `.github -> /elsewhere`), which
  * a glob would otherwise enter. Symlinked files are kept when their target is a
  * regular file inside the repository (for example `CLAUDE.md -> AGENTS.md`).
+ * `caseInsensitive` matches names regardless of case on every platform, for
+ * files people name freely (`Readme.md`, `changelog.md`).
  */
 export async function findFiles(
   repoPath: string,
   patterns: string | string[],
-  options?: { ignore?: string[]; deep?: number },
+  options?: { ignore?: string[]; deep?: number; caseInsensitive?: boolean },
 ): Promise<string[]> {
   const patternList = Array.isArray(patterns) ? patterns : [patterns];
   const entries = await glob(patternList, {
@@ -45,6 +47,8 @@ export async function findFiles(
     fs: reportSymlinksWithoutFollowing,
     // `docs` names that directory only, not everything below it.
     expandDirectories: false,
+    // Off by default: fixed names such as `package.json` match exactly.
+    caseSensitiveMatch: !options?.caseInsensitive,
     // tinyglobby counts the top level as depth 0.
     deep: (options?.deep ?? Infinity) - 1,
     ignore: options?.ignore ?? [

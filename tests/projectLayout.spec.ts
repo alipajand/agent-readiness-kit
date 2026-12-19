@@ -5,6 +5,7 @@ import path from 'node:path';
 import { checkArchitecture } from '../src/audit/checks/architecture.js';
 import { checkNavigability } from '../src/audit/checks/navigability.js';
 import { checkDocumentation } from '../src/audit/checks/documentation.js';
+import { isDecisionLogName } from '../src/audit/projectLayout.js';
 
 // Minimized layouts of common real-world repositories (#62). Each fixture
 // holds only the files the check needs to see.
@@ -251,9 +252,9 @@ describe('READMEs outside the root and docs/ pages', () => {
   it('accepts the README of a project that lives in one subfolder', async () => {
     await put(repo, 'frontend/package.json', '{}');
     await put(repo, 'frontend/README.md', '# App\n');
-    await put(repo, 'frontend/docs/a.md');
-    await put(repo, 'frontend/docs/b.md');
-    await put(repo, 'frontend/docs/c.md');
+    await put(repo, 'frontend/docs/a.md', '# Page');
+    await put(repo, 'frontend/docs/b.md', '# Page');
+    await put(repo, 'frontend/docs/c.md', '# Page');
     const arch = await checkArchitecture(repo);
     expect(messages(arch)).toContain(
       'README found in the project folder: frontend/README.md',
@@ -310,7 +311,8 @@ describe('READMEs outside the root and docs/ pages', () => {
 
   it('labels docs pages by the docs folder of their project', async () => {
     await put(repo, 'apidocs/package.json', '{}');
-    for (const f of ['a', 'b', 'c']) await put(repo, `apidocs/docs/${f}.md`);
+    for (const f of ['a', 'b', 'c'])
+      await put(repo, `apidocs/docs/${f}.md`, '# Page');
     expect(messages(await checkDocumentation(repo))).toContain(
       'Documentation pages: 3 in apidocs/docs/',
     );
@@ -339,10 +341,10 @@ describe('READMEs outside the root and docs/ pages', () => {
   });
 
   it('gives 2 points for at least three docs/ pages, and none for fewer', async () => {
-    await put(repo, 'docs/a.md');
-    await put(repo, 'docs/guide/b.mdx');
+    await put(repo, 'docs/a.md', '# Page');
+    await put(repo, 'docs/guide/b.mdx', '# Page');
     expect((await checkDocumentation(repo)).score).toBe(0);
-    await put(repo, 'docs/api/c.rst');
+    await put(repo, 'docs/api/c.rst', '# Page');
     const result = await checkDocumentation(repo);
     expect(result.score).toBe(2);
     expect(messages(result)).toContain('Documentation pages: 3 in docs/');
@@ -379,5 +381,112 @@ describe('changelog equivalents', () => {
     expect(messages(await checkDocumentation(repo))).toContain(
       'No CHANGELOG.md found',
     );
+  });
+});
+
+describe('names matched in any case, on every platform', () => {
+  let repo: string;
+  beforeEach(async () => {
+    repo = await mkdtemp(path.join(tmpdir(), 'ark-case-'));
+  });
+  afterEach(async () => {
+    await rm(repo, { recursive: true, force: true });
+  });
+
+  it('counts Readme.md, changelog.md, and Contributing.md', async () => {
+    await put(repo, 'Readme.md', '# Project\n');
+    await put(repo, 'changelog.md', '# Changes\n');
+    await put(repo, 'Contributing.md', '# Contributing\n');
+    const arch = await checkArchitecture(repo);
+    expect(arch.score).toBe(5);
+    expect(messages(arch)).toContain('Readme.md found');
+    const docs = await checkDocumentation(repo);
+    expect(messages(docs)).toContain('CHANGELOG found: changelog.md');
+    expect(messages(docs)).toContain(
+      'CONTRIBUTING guide found: Contributing.md',
+    );
+    expect(messages(docs)).not.toContain('README.md not found');
+  });
+
+  it('counts lower-case changelog equivalents such as history.rst', async () => {
+    await put(repo, 'history.rst', 'Changes\n=======\n');
+    expect(messages(await checkDocumentation(repo))).toContain(
+      'CHANGELOG found: history.rst',
+    );
+  });
+});
+
+describe('empty files and generated reports earn nothing', () => {
+  let repo: string;
+  beforeEach(async () => {
+    repo = await mkdtemp(path.join(tmpdir(), 'ark-empty-'));
+    await put(repo, 'README.md', '# Project');
+  });
+  afterEach(async () => {
+    await rm(repo, { recursive: true, force: true });
+  });
+
+  it('does not count empty or blank docs pages', async () => {
+    await put(repo, 'docs/a.md', '# A');
+    await put(repo, 'docs/b.md', '');
+    await put(repo, 'docs/c.md', '  \n\n');
+    expect(
+      messages(await checkDocumentation(repo)).some((m) =>
+        m.startsWith('Documentation pages'),
+      ),
+    ).toBe(false);
+  });
+
+  it('does not count ark reports as docs pages', async () => {
+    await put(repo, 'docs/a.md', '# A');
+    await put(repo, 'docs/b.md', '# B');
+    await put(
+      repo,
+      'docs/agent-readiness-report.md',
+      '# Agent Readiness Report',
+    );
+    await put(repo, 'docs/agent-readiness-report.html', '<html></html>');
+    expect(
+      messages(await checkDocumentation(repo)).some((m) =>
+        m.startsWith('Documentation pages'),
+      ),
+    ).toBe(false);
+  });
+
+  it('does not count an empty architecture doc or decision record', async () => {
+    await put(repo, 'ARCHITECTURE.md', '');
+    // An empty docs/adr folder still counts, as in 1.1.1; other folders need content.
+    await put(repo, 'dev-docs/RFCs/0001-record.md', '\n');
+    await put(repo, 'docs/plan/06-decisions.md', '   ');
+    expect((await checkArchitecture(repo)).score).toBe(5);
+  });
+
+  it('does not count no-decisions.md, but counts design-decisions.md', async () => {
+    await put(repo, 'docs/no-decisions.md', '# Nothing decided yet');
+    expect((await checkArchitecture(repo)).score).toBe(5);
+    await put(repo, 'docs/design-decisions.md', '# Decisions');
+    expect(messages(await checkArchitecture(repo))).toContain(
+      'Decision record: docs/design-decisions.md',
+    );
+  });
+
+  it('names decision logs by whole words', () => {
+    for (const ok of [
+      'decisions.md',
+      '06-decisions.md',
+      'architecture-decisions.md',
+      'decision-log.md',
+      'DECISION_RECORDS.md',
+    ]) {
+      expect(isDecisionLogName(ok)).toBe(true);
+    }
+    for (const no of [
+      'no-decisions.md',
+      'decision-tree.md',
+      'indecisions.md',
+      'undecided.md',
+    ]) {
+      expect(isDecisionLogName(no)).toBe(false);
+    }
   });
 });

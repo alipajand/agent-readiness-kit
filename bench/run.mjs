@@ -185,8 +185,12 @@ function main() {
     process.stderr.write(`${repo}@${sha.slice(0, 12)} ... `);
     const dir = checkout(opts.cache, repo, sha);
     const result = audit(opts.cli, dir);
-    const points = result.categories.reduce((s, c) => s + c.score, 0);
-    const maxPoints = result.categories.reduce((s, c) => s + c.maxScore, 0);
+    // `points` and `maxPoints` are in the JSON since the fix for #61; older
+    // builds (for a before/after run) only have category scores.
+    const points =
+      result.points ?? result.categories.reduce((s, c) => s + c.score, 0);
+    const maxPoints =
+      result.maxPoints ?? result.categories.reduce((s, c) => s + c.maxScore, 0);
     process.stderr.write(`score ${result.score} (${points}/${maxPoints})\n`);
     const findings = [];
     for (const c of result.categories) {

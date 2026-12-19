@@ -196,12 +196,15 @@ reported missing.
 its name (`docs/plan/05-architecture.md`) or inside a `docs/**/architecture/` folder, and
 `docs/**` project layout or structure guides (`docs/project-layout.md`). **Decision records:**
 Markdown, MDX, or reStructuredText files in an `adr/`, `adrs/`, `decisions/`, `decision-records/`,
-or `rfcs/` folder under `docs/`, `doc/`, `dev-docs/`, or the root, or a `docs/**` decision log
-whose name contains `decisions`, `decision-record`, or `decision-log` (`docs/decision-tree.md`
-does not count). An empty `docs/adr` or `docs/decisions` folder still counts. Each of these
-is also looked for inside top-level project folders (`ui/docs/ARCHITECTURE.md`). Fixture, example,
-dependency, and build directories are skipped. File names are matched with their exact case on
-every platform, as for other fixed names since 1.1.0.
+or `rfcs/` folder under `docs/`, `doc/`, `dev-docs/`, or the root, or a `docs/**` decision log:
+a file whose name, after an optional number prefix and words such as `architecture` or `design`,
+starts with the whole word `decisions` or with `decision-record` or `decision-log`
+(`docs/plan/06-decisions.md`, `design-decisions.md`; not `no-decisions.md` or
+`decision-tree.md`). Architecture docs and decision records count only when they have at least one
+non-blank line. An empty `docs/adr` or `docs/decisions` folder still counts, as in 1.1.1. Each of
+these is also looked for inside top-level project folders (`ui/docs/ARCHITECTURE.md`). Fixture,
+example, dependency, and build directories are skipped. README names are matched in any case
+(`Readme.md`) on every platform.
 
 ### Developer workflow clarity (max 15)
 
@@ -211,10 +214,13 @@ sessions. When there is no root `package.json`, nested ones (for example
 `frontend/package.json`) are read. Task runners accept aliases (`fmt` → format, `vet`/`clippy` →
 lint, `type-check`/`tsc`/`types`/`mypy`/`pyright` → typecheck, `run`/`serve`/`start`/`watch` → dev,
 `compile` → build) and prefixed names such as `test-unit`. `package.json` scripts accept a
-narrower set for typecheck only: `typecheck` and `type-check` with their prefixed forms
-(`typecheck:all`), and exactly `tsc`, `check:types`, `check-types`, or `types:check`. Scripts such
-as `types:generate` (emits declarations) and `tsc-alias` (rewrites paths) do not count. Other `package.json` commands need the
-exact name. In a repository that is only Go and/or Rust, a build command also earns the typecheck
+narrower set for typecheck only: a script named `typecheck` or `type-check` (or a prefixed form
+such as `typecheck:all`), or exactly `tsc`, `check:types`, `check-types`, or `types:check`; or
+any other script, not named for another role, whose command runs `tsc` or `vue-tsc` with
+`--noEmit` (and not `--emitDeclarationOnly`) or runs `svelte-check` (`"types": "tsc --noEmit"`,
+`"tsc:check": "tsc --noEmit -p ."`). Scripts that generate or emit types, such as
+`"types:generate": "openapi-typescript …"` or `"types": "tsc --emitDeclarationOnly"`, and
+`tsc-alias` do not count. Other `package.json` commands need the exact name. In a repository that is only Go and/or Rust, a build command also earns the typecheck
 points, because the compiler type-checks during the build.
 
 | Command     | Points |
@@ -348,12 +354,15 @@ Go has no repository-level package manager config file, so a Go-only repository 
 Quality sections counted: install, usage, getting started, setup, development, contributing, license, overview.
 The README is found the same way as in the architecture category.
 
-Changelogs: `CHANGELOG.md`, `CHANGELOG`, `CHANGES`, `HISTORY`, `NEWS`, `RELEASES.md`,
-`RELEASE_NOTES.md`, or `release-notes.md` at the root; changelog, history, or release-note pages or
+Changelogs: `CHANGELOG`, `CHANGES`, `HISTORY`, or `NEWS` (with or without `.md`/`.rst`),
+`RELEASES.md`, `RELEASE_NOTES.md`, or `RELEASE-NOTES.md` at the root, in any case
+(`changelog.md`); changelog, history, or release-note pages or
 folders under `docs/` (`docs/source/release/`); or per-package `CHANGELOG.md` files in
 `packages/*`, `apps/*`, `crates/*`, or `modules/*` (as Changesets writes them). Documentation pages
-are `.md`, `.mdx`, and `.rst` files under `docs/` or a top-level project folder's `docs/`, except
-`docs/prompts/`, which is scored under prompt assets.
+are `.md`, `.mdx`, and `.rst` files with at least one non-blank line under `docs/` or a top-level
+project folder's `docs/`, except `docs/prompts/` (scored under prompt assets) and reports ark
+writes (`agent-readiness-report.*`). At most 500 pages are read. `CONTRIBUTING.md` is also found
+as `CONTRIBUTING.rst`, `docs/CONTRIBUTING.md`, or `.github/CONTRIBUTING.md`, in any case.
 
 ### Git hygiene (max 10)
 
