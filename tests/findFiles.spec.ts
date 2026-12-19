@@ -59,11 +59,11 @@ describe('findFiles', () => {
         relativeToRepo(repoPath, f),
       );
     expect(await rel('.github/workflows/*.{yml,yaml}')).toEqual([
-      path.join('.github', 'workflows', 'ci.yml'),
-      path.join('.github', 'workflows', 'release.yaml'),
+      '.github/workflows/ci.yml',
+      '.github/workflows/release.yaml',
     ]);
     expect(await rel('**/*{Test,Tests}.{java,kt}')).toEqual([
-      path.join('src', 'test', 'UserTests.kt'),
+      'src/test/UserTests.kt',
     ]);
   });
 
