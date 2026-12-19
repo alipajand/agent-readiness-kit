@@ -4,30 +4,10 @@ This document tracks breaking changes to the `.arkrc` configuration format and t
 
 ## `.arkrc` format
 
-The `.arkrc` file is optional. When present it is validated with Zod at runtime. The current accepted shape is:
-
-```json
-{
-  "repoPath": "./",
-  "checks": [
-    "agent-instructions",
-    "architecture",
-    "workflow",
-    "testing",
-    "safety",
-    "navigability",
-    "prompt-assets",
-    "dependencies",
-    "code-style",
-    "documentation",
-    "git-hygiene",
-    "containerization",
-    "ide-config"
-  ]
-}
-```
-
-All fields are optional. Unrecognised keys are ignored (not an error) so that config written for a future version of ark will still run with the current version.
+The `.arkrc` file is optional. When present it is validated with Zod at runtime. It has three
+optional sections, `audit`, `init`, and `generate`; the full format is in
+[CONFIGURATION.md](CONFIGURATION.md). Unrecognised keys are ignored (not an error) so that config
+written for a future version of ark will still run with the current version.
 
 ## Adding a new check
 
@@ -39,7 +19,7 @@ All fields are optional. Unrecognised keys are ignored (not an error) so that co
 
 ## Renaming or removing a check
 
-Renaming a check ID is a breaking change for consumers who pin `checks` in `.arkrc`. Bump the minor version and document the rename here.
+Renaming a check ID is a breaking change for consumers of `ark check <id>` and of the JSON output. Bump the minor version and document the rename here.
 
 ## Score history format
 

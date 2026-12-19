@@ -1,5 +1,4 @@
-import path from 'node:path';
-import { findFiles } from '../fs/findFiles.js';
+import { findFiles, relativeToRepo } from '../fs/findFiles.js';
 import { TEST_SCAN_IGNORE } from './testFiles.js';
 
 /**
@@ -95,7 +94,7 @@ export async function findInRepo(
     ignore: ECOSYSTEM_SCAN_IGNORE,
     deep: MANIFEST_SCAN_DEPTH,
   });
-  return files.map((f) => path.relative(repoPath, f).split(path.sep).join('/'));
+  return files.map((f) => relativeToRepo(repoPath, f));
 }
 
 /**

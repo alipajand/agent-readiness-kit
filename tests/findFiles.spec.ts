@@ -59,11 +59,11 @@ describe('findFiles', () => {
         relativeToRepo(repoPath, f),
       );
     expect(await rel('.github/workflows/*.{yml,yaml}')).toEqual([
-      path.join('.github', 'workflows', 'ci.yml'),
-      path.join('.github', 'workflows', 'release.yaml'),
+      '.github/workflows/ci.yml',
+      '.github/workflows/release.yaml',
     ]);
     expect(await rel('**/*{Test,Tests}.{java,kt}')).toEqual([
-      path.join('src', 'test', 'UserTests.kt'),
+      'src/test/UserTests.kt',
     ]);
   });
 
@@ -118,6 +118,19 @@ describe('relativeToRepo', () => {
   it('returns the path relative to the repo root', () => {
     const repo = path.join(path.sep, 'repo');
     const abs = path.join(repo, 'src', 'index.ts');
-    expect(relativeToRepo(repo, abs)).toBe(path.join('src', 'index.ts'));
+    expect(relativeToRepo(repo, abs)).toBe('src/index.ts');
+  });
+
+  it('uses forward slashes for Windows paths', () => {
+    expect(
+      relativeToRepo(
+        'C:\\work\\repo',
+        'C:\\work\\repo\\.claude\\commands\\review.md',
+        path.win32,
+      ),
+    ).toBe('.claude/commands/review.md');
+    expect(
+      relativeToRepo('C:\\work\\repo', 'C:\\work\\repo\\docs', path.win32),
+    ).toBe('docs');
   });
 });

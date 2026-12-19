@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { escapePath } from 'tinyglobby';
-import { findFiles } from '../fs/findFiles.js';
+import { findFiles, relativeToRepo } from '../fs/findFiles.js';
 import { readTextFile } from '../fs/readTextFile.js';
 import {
   ECOSYSTEM_SCAN_IGNORE,
@@ -36,7 +36,7 @@ async function find(
     caseInsensitive,
     ...(deep !== undefined ? { deep } : {}),
   });
-  return files.map((f) => path.relative(repoPath, f).split(path.sep).join('/'));
+  return files.map((f) => relativeToRepo(repoPath, f));
 }
 
 /**

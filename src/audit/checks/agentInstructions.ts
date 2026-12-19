@@ -1,7 +1,7 @@
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileExists } from '../../fs/fileExists.js';
-import { findFiles } from '../../fs/findFiles.js';
+import { findFiles, relativeToRepo } from '../../fs/findFiles.js';
 import {
   containsPlaceholderContent,
   PLACEHOLDER_WARNING,
@@ -89,11 +89,11 @@ export async function checkAgentInstructions(
 
   const cursorMdc = await findFiles(repoPath, '.cursor/rules/**/*.mdc');
   if (cursorMdc.length > 0) {
-    detected.push(...cursorMdc.map((f) => path.relative(repoPath, f)));
+    detected.push(...cursorMdc.map((f) => relativeToRepo(repoPath, f)));
     findings.push({
       status: 'pass',
       message: 'Cursor rules (.mdc) found',
-      files: cursorMdc.map((f) => path.relative(repoPath, f)),
+      files: cursorMdc.map((f) => relativeToRepo(repoPath, f)),
     });
   }
 
@@ -142,7 +142,7 @@ export async function checkAgentInstructions(
 
   const claudeCommands = await findFiles(repoPath, '.claude/commands/**/*.md');
   if (claudeCommands.length > 0) {
-    const relCommands = claudeCommands.map((f) => path.relative(repoPath, f));
+    const relCommands = claudeCommands.map((f) => relativeToRepo(repoPath, f));
     detected.push(...relCommands);
     findings.push({
       status: 'pass',
@@ -158,7 +158,7 @@ export async function checkAgentInstructions(
       '.claude/skills/**/SKILL.md',
       '.claude/rules/**/*.md',
     ])
-  ).map((f) => path.relative(repoPath, f));
+  ).map((f) => relativeToRepo(repoPath, f));
   if (claudeExtras.length > 0) {
     detected.push(...claudeExtras);
     findings.push({
@@ -179,7 +179,7 @@ export async function checkAgentInstructions(
 
   for (const { label, patterns } of OTHER_TOOL_FILES) {
     const found = (await findFiles(repoPath, patterns)).map((f) =>
-      path.relative(repoPath, f),
+      relativeToRepo(repoPath, f),
     );
     if (found.length === 0) continue;
     detected.push(...found);

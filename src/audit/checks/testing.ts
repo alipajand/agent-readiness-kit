@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { readTextFile } from '../../fs/readTextFile.js';
-import { findFiles } from '../../fs/findFiles.js';
+import { findFiles, relativeToRepo } from '../../fs/findFiles.js';
 import { findTestFiles } from '../testFiles.js';
 import {
   detectEcosystems,
@@ -58,7 +58,7 @@ export async function checkTesting(
     findings.push({
       status: 'pass',
       message: `Test files found (${testFiles.length}): ${languages.join(', ')}`,
-      files: testFiles.slice(0, 10).map((f) => path.relative(repoPath, f)),
+      files: testFiles.slice(0, 10).map((f) => relativeToRepo(repoPath, f)),
     });
   } else {
     findings.push({ status: 'fail', message: 'No test files detected' });
@@ -71,7 +71,7 @@ export async function checkTesting(
       ? {
           satisfied: true,
           passMessage: 'Test runner config found',
-          files: configs.map((f) => path.relative(repoPath, f)),
+          files: configs.map((f) => relativeToRepo(repoPath, f)),
         }
       : { satisfied: false, missingMessage: NODE_RUNNER_MISSING };
   };
@@ -146,7 +146,7 @@ export async function checkTesting(
     findings.push({
       status: 'pass',
       message: 'CI workflow present',
-      files: ciWorkflows.map((f) => path.relative(repoPath, f)).slice(0, 5),
+      files: ciWorkflows.map((f) => relativeToRepo(repoPath, f)).slice(0, 5),
     });
   } else {
     findings.push({

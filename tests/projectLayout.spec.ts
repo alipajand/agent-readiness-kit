@@ -490,3 +490,43 @@ describe('empty files and generated reports earn nothing', () => {
     }
   });
 });
+
+describe('layout finding paths', () => {
+  let repo: string;
+  beforeEach(async () => {
+    repo = await mkdtemp(path.join(tmpdir(), 'ark-slash-'));
+  });
+  afterEach(async () => {
+    await rm(repo, { recursive: true, force: true });
+  });
+
+  it('reports nested layout, architecture, and docs paths with forward slashes', async () => {
+    await put(repo, 'web/package.json', NEXT_PKG);
+    await put(repo, 'web/src/app/dashboard/page.tsx', 'export {};');
+    await put(repo, 'web/README.md', '# Web');
+    await put(repo, 'web/docs/design/ARCHITECTURE.md', '# Architecture');
+    await put(repo, 'web/docs/adr/0001-use-next.md', '# Use Next.js');
+    await put(repo, 'web/docs/guide/a.md', '# A');
+    await put(repo, 'web/docs/guide/b.md', '# B');
+    await put(repo, 'web/CHANGELOG.md', '# Changes');
+    const results = [
+      await checkNavigability(repo),
+      await checkArchitecture(repo),
+      await checkDocumentation(repo),
+    ];
+    const reported = results.flatMap((r) =>
+      r.findings.flatMap((f) => f.files ?? []),
+    );
+    expect(reported).toContain('web/src/app');
+    expect(reported).toContain('web/README.md');
+    expect(reported).toContain('web/docs/design/ARCHITECTURE.md');
+    expect(reported).toContain('web/docs/adr');
+    expect(reported).toContain('web/docs');
+    expect(reported.filter((f) => f.includes('\\'))).toEqual([]);
+    expect(
+      results
+        .flatMap((r) => r.findings.map((f) => f.message))
+        .filter((m) => m.includes('\\')),
+    ).toEqual([]);
+  });
+});

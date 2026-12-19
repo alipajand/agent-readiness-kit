@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Windows, file paths in findings use `/` like on Linux and macOS (`.claude/commands/review.md`, not `.claude\commands\review.md`), so JSON, SARIF, Markdown, and HTML reports are the same on every platform. Navigability also counted `docs/ROUTES.md` or `docs/API.md` twice on Windows, once by name and once through the nested-docs glob, which raised its score there; it now counts them once, as Linux always did.
 - Workflow no longer counts type-generating `package.json` scripts such as `types:generate` as a typecheck script, which 1.1.1 did through the shared `types` alias (#66). Relative to 1.1.1, for `package.json` scripts:
   - Kept: names `typecheck` and `type-check` and their prefixed forms (`typecheck:all`), and `tsc`.
   - Added: `check:types`, `check-types`, and `types:check`; and any script not named for another role (dev, build, lint, test, format, clean) whose command runs `tsc` or `vue-tsc` with `--noEmit` and without `--emitDeclarationOnly`, or runs `svelte-check`. So `"types": "tsc --noEmit"` and `"tsc:check": "tsc --noEmit -p ."` still count.

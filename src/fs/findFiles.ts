@@ -103,6 +103,17 @@ async function isRegularFileInside(
   }
 }
 
-export function relativeToRepo(repoPath: string, absolutePath: string): string {
-  return path.relative(repoPath, absolutePath);
+/**
+ * The repository-relative path of `absolutePath`, always with `/` separators,
+ * as reports show it and as fixed names such as `docs/API.md` are written. On
+ * Windows `path.relative` returns `docs\API.md`, which made reports differ
+ * by platform and let a file matched both by name and by glob count twice.
+ * `pathApi` is for tests.
+ */
+export function relativeToRepo(
+  repoPath: string,
+  absolutePath: string,
+  pathApi: typeof path = path,
+): string {
+  return pathApi.relative(repoPath, absolutePath).split(pathApi.sep).join('/');
 }

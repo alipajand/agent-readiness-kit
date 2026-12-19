@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileExists, dirExists } from '../../fs/fileExists.js';
-import { findFiles } from '../../fs/findFiles.js';
+import { findFiles, relativeToRepo } from '../../fs/findFiles.js';
 import type { CategoryResult, Finding } from '../../types.js';
 
 const MAX_SCORE = 5;
@@ -80,7 +80,7 @@ export async function checkIdeConfig(
     findings.push({
       status: 'pass',
       message: 'VS Code workspace file found',
-      files: workspaceFiles.map((f) => path.relative(repoPath, f)).slice(0, 3),
+      files: workspaceFiles.map((f) => relativeToRepo(repoPath, f)).slice(0, 3),
     });
   }
 

@@ -2,10 +2,15 @@
 // Packs this package, installs the tarball into an empty project with npm (and pnpm when it is
 // on PATH), and checks what a user would get from the registry: the files in the tarball, every
 // bin answering --version with the package version, the library entry point importing, and the
-// type declarations being present. Publishes nothing and makes no network requests beyond the
-// package manager's own resolution of the package's dependencies.
+// type declarations being present. The installed `ark` also audits a small fixture whose path
+// contains a space, through the package manager's bin shim, and writes a Markdown report inside it.
+// Publishes nothing and makes no network requests beyond the package manager's own resolution of
+// the package's dependencies.
 //
-// Usage: node scripts/smoke-pack.mjs [--keep] [--tarball <path>]
+// Usage: node scripts/smoke-pack.mjs [--keep] [--tarball <path>] [--audit-out <path>]
+//
+// --audit-out writes the fixture's audit JSON, without the machine-specific repoPath, so CI can
+// compare the results from Linux, macOS, and Windows.
 import { spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -16,7 +21,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -26,6 +31,12 @@ const tarballIndex = args.indexOf('--tarball');
 const tarballArg = tarballIndex === -1 ? undefined : args[tarballIndex + 1];
 if (tarballIndex !== -1 && (!tarballArg || tarballArg.startsWith('--'))) {
   console.error('--tarball needs the path of a .tgz file.');
+  process.exit(2);
+}
+const auditOutIndex = args.indexOf('--audit-out');
+const auditOut = auditOutIndex === -1 ? undefined : args[auditOutIndex + 1];
+if (auditOutIndex !== -1 && (!auditOut || auditOut.startsWith('--'))) {
+  console.error('--audit-out needs a file path.');
   process.exit(2);
 }
 const isWindows = process.platform === 'win32';
@@ -74,8 +85,111 @@ function hasCommand(name) {
   }
 }
 
+// A small repository covering nested agent files, prompts, tests, and docs. Its directory name
+// has a space so the path must survive cmd.exe quoting on Windows.
+const fixtureFiles = {
+  'AGENTS.md':
+    '# Agent instructions\n\n## Commands\n\n```bash\nnpm test\nnpm run lint\n```\n\n' +
+    '## Architecture\n\nSee docs/ARCHITECTURE.md.\n',
+  'CLAUDE.md': '# Claude\n\nRead AGENTS.md.\n',
+  'README.md':
+    '# Fixture\n\nInstall with `npm install`. Test with `npm test`.\n',
+  '.cursor/rules/style.mdc':
+    '---\ndescription: Style\nalwaysApply: true\n---\n\nUse ES modules.\n',
+  '.github/copilot-instructions.md': 'Follow AGENTS.md.\n',
+  'docs/ARCHITECTURE.md': '# Architecture\n\n`src/` holds the code.\n',
+  'docs/prompts/review.md': '# Review prompt\n\nReview the diff.\n',
+  'docs/API.md': '# API\n\n`GET /health` returns 200.\n',
+  '.claude/commands/review.md': '# Review\n\nReview the diff.\n',
+  'package.json': JSON.stringify({
+    name: 'fixture',
+    private: true,
+    type: 'module',
+    scripts: { test: 'node --test', lint: 'eslint .' },
+  }),
+  'src/index.js': 'export const add = (a, b) => a + b;\n',
+  'tests/index.test.js':
+    "import { test } from 'node:test';\nimport { add } from '../src/index.js';\n" +
+    "test('add', () => { if (add(1, 2) !== 3) throw new Error('add'); });\n",
+};
+
+function writeFixture(dir) {
+  for (const [rel, content] of Object.entries(fixtureFiles)) {
+    const file = join(dir, ...rel.split('/'));
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, content);
+  }
+}
+
+function auditFixture(manager, project, fixture) {
+  const execPrefix =
+    manager === 'npm' ? ['exec', '--no', '--', 'ark'] : ['exec', 'ark'];
+  const audit = run(
+    manager,
+    [...execPrefix, 'audit', fixture, '--json', '--no-history'],
+    project,
+  );
+  let report;
+  try {
+    report = JSON.parse(audit.stdout);
+  } catch {
+    report = undefined;
+  }
+  check(
+    audit.status === 0 && report !== undefined,
+    `${manager}: \`ark audit --json --no-history\` prints JSON${report ? '' : `\n${audit.stderr}`}`,
+  );
+  if (!report) return undefined;
+  check(
+    Number.isInteger(report.score) && report.score >= 0 && report.score <= 100,
+    `${manager}: the score is an integer from 0 to 100 (got ${report.score})`,
+  );
+  check(
+    Array.isArray(report.categories) && report.categories.length > 0,
+    `${manager}: the report has categories (${report.categories?.length})`,
+  );
+  const files = (report.categories ?? []).flatMap((c) =>
+    (c.findings ?? []).flatMap((f) => f.files ?? []),
+  );
+  const backslashed = files.filter((f) => f.includes('\\'));
+  check(
+    files.length > 0 && backslashed.length === 0,
+    `${manager}: finding paths use forward slashes (${files.length} paths${backslashed.length ? `; ${backslashed.slice(0, 3).join(', ')}` : ''})`,
+  );
+  check(
+    !existsSync(join(fixture, '.ark-history.json')),
+    `${manager}: --no-history writes no history file`,
+  );
+
+  const markdown = run(
+    manager,
+    [...execPrefix, 'audit', fixture, '--no-history', '-o', 'report.md'],
+    project,
+  );
+  const reportFile = join(fixture, 'report.md');
+  check(
+    markdown.status === 0 &&
+      existsSync(reportFile) &&
+      readFileSync(reportFile, 'utf8').includes(`${report.score}`),
+    `${manager}: \`ark audit -o report.md\` writes the report inside the audited repository${markdown.status === 0 ? '' : `\n${markdown.stderr}`}`,
+  );
+  rmSync(reportFile, { force: true });
+
+  const { repoPath, ...portable } = report;
+  check(
+    typeof repoPath === 'string' &&
+      repoPath.toLowerCase() === fixture.toLowerCase(),
+    `${manager}: repoPath is the audited directory`,
+  );
+  return portable;
+}
+
 const work = mkdtempSync(join(tmpdir(), 'smoke-pack-'));
 try {
+  const fixture = join(work, 'fixture repo');
+  writeFixture(fixture);
+  const audits = [];
+
   let tarball = tarballArg ? resolve(tarballArg) : undefined;
   if (!tarball) {
     console.log(`Packing ${pkg.name}@${pkg.version}`);
@@ -92,7 +206,9 @@ try {
     tarball = join(work, info.filename);
   }
 
-  const listing = run('tar', ['-tzf', tarball], root);
+  // tar runs beside the tarball with a bare file name: GNU tar, which Git Bash puts first on PATH
+  // on Windows, reads `D:\...` as a remote host, while bsdtar in System32 accepts either.
+  const listing = run('tar', ['-tzf', basename(tarball)], dirname(tarball));
   if (listing.status !== 0) throw new Error(`tar failed:\n${listing.stderr}`);
   const files = listing.stdout.split(/\r?\n/).filter(Boolean);
   console.log(`Tarball ${tarball}: ${files.length} files`);
@@ -165,6 +281,9 @@ try {
       );
     }
 
+    const audit = auditFixture(manager, project, fixture);
+    if (audit) audits.push(audit);
+
     if (pkg.exports || pkg.main) {
       const probe = join(project, 'probe.mjs');
       writeFileSync(
@@ -193,6 +312,16 @@ try {
         );
       }
     }
+  }
+
+  if (audits.length > 1)
+    check(
+      audits.every((a) => JSON.stringify(a) === JSON.stringify(audits[0])),
+      'npm and pnpm installs give the same audit',
+    );
+  if (auditOut && audits[0]) {
+    writeFileSync(resolve(auditOut), `${JSON.stringify(audits[0], null, 2)}\n`);
+    console.log(`Wrote the fixture audit to ${resolve(auditOut)}`);
   }
 } finally {
   if (keep) console.log(`Kept ${work}`);
