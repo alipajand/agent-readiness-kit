@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-20
+
 ### Fixed
 
 Edge cases in layout, config parsing, and typecheck detection (#73). Each was reproduced with a failing test first.
@@ -17,7 +19,7 @@ Edge cases in layout, config parsing, and typecheck detection (#73). Each was re
 
 ### Scoring changes
 
-Scores change only for repositories that have these files. None of the 13 local repositories audited before and after changed score or findings.
+Scores change only for repositories that have these files. None of the 13 local repositories audited before and after changed score or findings, and the accuracy benchmark (`bench/run.mjs`, 13 pinned public repositories) gives the same scores and findings as 1.2.1: precision 69.4%, recall 99.0% (100 of 101 known gaps).
 
 - Workflow (typecheck, 3 points): `tsc`, `vue-tsc`, and `svelte-check` must be the command a script step runs, as `mypy` and `pyright` already had to be. `"verify": "echo tsc --noEmit"` and `"echo svelte-check is not installed"` no longer earn the points. Forms that run the checker still count:
   - package manager wrappers: `npx`, `bunx`, `pnpx`, `npm exec` and `npm x` (also with npm options before them, `npm --prefix web exec`, and `-w`/`--workspace`), `pnpm exec`, `pnpm dlx`, `pnpm tsc`, `yarn tsc`, `yarn run tsc`, `yarn exec tsc`, `yarn dlx`, `yarn workspace web tsc`, `yarn workspaces foreach -A run tsc`, `bun tsc`, `bun run tsc`, `bun x tsc`;
