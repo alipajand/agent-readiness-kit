@@ -132,11 +132,11 @@ export async function findReadme(
   repoPath: string,
   ecosystems: DetectedEcosystems,
 ): Promise<ReadmeLocation | null> {
+  // GitHub's own order when several exist: `.github/`, the root, `docs/`.
   // README names are matched in any case (`Readme.md`), on every platform.
-  const root = await findFileIgnoringCase(repoPath, ['README.md']);
-  if (root) return { rel: root, kind: 'root' };
   for (const [rel, kind] of [
     ['.github/README.md', 'github'],
+    ['README.md', 'root'],
     ['docs/README.md', 'docs'],
   ] as const) {
     const found = await findFileIgnoringCase(repoPath, [rel]);
@@ -267,6 +267,7 @@ export async function findDecisionRecords(
     under(root, `{docs,doc,dev-docs}/**/${DECISION_DIRS}/**/*.${DOC_EXT}`),
     under(root, `${DECISION_DIRS}/**/*.${DOC_EXT}`),
     under(root, `docs/**/*{decision,Decision,DECISION}*.${DOC_EXT}`),
+    under(root, `docs/**/*{adr,Adr,ADR}*.${DOC_EXT}`),
   ]);
   const candidates = (await find(repoPath, patterns)).filter(
     (rel) =>

@@ -128,9 +128,16 @@ export async function checkDocumentation(
     repoPath,
     await findDocsFiles(repoPath, roots),
   );
-  if (docsPages.length >= MIN_DOCS_PAGES) {
+  // The threshold applies to each docs tree, so one page in each of three
+  // project folders does not count as documentation.
+  const pagesPerTree = new Map<string, number>();
+  for (const page of docsPages) {
+    const tree = docsFolderOf(page);
+    pagesPerTree.set(tree, (pagesPerTree.get(tree) ?? 0) + 1);
+  }
+  if ([...pagesPerTree.values()].some((n) => n >= MIN_DOCS_PAGES)) {
     score += DOCS_DIR_POINTS;
-    const dirs = [...new Set(docsPages.map(docsFolderOf))];
+    const dirs = [...pagesPerTree.keys()];
     findings.push({
       status: 'pass',
       message: `Documentation pages: ${docsPages.length}${truncated ? '+' : ''} in ${dirs.map((d) => `${d}/`).join(', ')}`,

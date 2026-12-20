@@ -205,6 +205,21 @@ describe('architecture docs and decision records', () => {
     );
   });
 
+  it('finds docs/ADR.md, a decision log named only ADR (#73)', async () => {
+    await put(repo, 'docs/ADR.md', '# Decisions\n\n## 1. Use TypeScript');
+    const result = await checkArchitecture(repo);
+    expect(result.score).toBe(12);
+    expect(messages(result)).toContain('Decision record: docs/ADR.md');
+    await rm(path.join(repo, 'docs'), { recursive: true });
+    await put(repo, 'docs/guide/adrs.md', '# ADRs');
+    expect(messages(await checkArchitecture(repo))).toContain(
+      'Decision record: docs/guide/adrs.md',
+    );
+    await rm(path.join(repo, 'docs'), { recursive: true });
+    await put(repo, 'docs/quadratic.md', '# Not a decision log');
+    expect((await checkArchitecture(repo)).score).toBe(5);
+  });
+
   it('does not count a file that only mentions "decision" in its name', async () => {
     await put(repo, 'docs/decision-tree.md', '# Which API to call');
     expect((await checkArchitecture(repo)).score).toBe(5);
@@ -323,6 +338,32 @@ describe('READMEs outside the root and docs/ pages', () => {
     expect((await checkArchitecture(repo)).score).toBe(5);
   });
 
+  it('prefers .github/README.md over the root README, as GitHub does (#73)', async () => {
+    const rich = [
+      '# Project',
+      '## Overview',
+      '## Install',
+      '## Usage',
+      '## Development',
+      '## License',
+      ...Array.from({ length: 20 }, (_, i) => `Line ${i}`),
+    ].join('\n');
+    await put(repo, 'README.md', '# Mirror');
+    await put(repo, '.github/README.md', rich);
+    expect(messages(await checkArchitecture(repo))).toContain(
+      'README found: .github/README.md (GitHub shows it as the repository README)',
+    );
+    const docs = await checkDocumentation(repo);
+    expect(docs.score).toBe(4);
+    expect(docs.findings[0].files).toEqual(['.github/README.md']);
+    // The root README still comes before docs/README.md.
+    await rm(path.join(repo, '.github'), { recursive: true });
+    await put(repo, 'docs/README.md', rich);
+    expect(messages(await checkArchitecture(repo))).toContain(
+      'README.md found',
+    );
+  });
+
   it('accepts profile/README.md in an organization profile repository', async () => {
     await put(repo, 'profile/README.md', '# Our org');
     await put(repo, 'CONTRIBUTING.md', '# Contributing');
@@ -348,6 +389,41 @@ describe('READMEs outside the root and docs/ pages', () => {
     const result = await checkDocumentation(repo);
     expect(result.score).toBe(2);
     expect(messages(result)).toContain('Documentation pages: 3 in docs/');
+  });
+});
+
+describe('docs page threshold per docs tree (#73)', () => {
+  let repo: string;
+  beforeEach(async () => {
+    repo = await mkdtemp(path.join(tmpdir(), 'ark-docstrees-'));
+  });
+  afterEach(async () => {
+    await rm(repo, { recursive: true, force: true });
+  });
+
+  it('does not add up pages from different docs trees', async () => {
+    await put(repo, 'frontend/package.json', '{}');
+    await put(repo, 'backend/pyproject.toml', '[project]\nname = "api"\n');
+    await put(repo, 'docs/a.md', '# Page');
+    await put(repo, 'frontend/docs/b.md', '# Page');
+    await put(repo, 'backend/docs/c.md', '# Page');
+    const none = await checkDocumentation(repo);
+    expect(none.score).toBe(0);
+    expect(
+      messages(none).some((m) => m.startsWith('Documentation pages')),
+    ).toBe(false);
+    await put(repo, 'frontend/docs/d.md', '# Page');
+    await put(repo, 'frontend/docs/e.md', '# Page');
+    const result = await checkDocumentation(repo);
+    expect(result.score).toBe(2);
+    const pages = messages(result).find((m) =>
+      m.startsWith('Documentation pages: 5 in '),
+    );
+    expect(pages?.split(' in ')[1].split(', ').sort()).toEqual([
+      'backend/docs/',
+      'docs/',
+      'frontend/docs/',
+    ]);
   });
 });
 
