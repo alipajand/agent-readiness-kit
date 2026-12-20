@@ -187,7 +187,8 @@ count as Claude context but are not treated as a replacement for a root
 
 **README.** The README GitHub shows on the repository page. When there are several, GitHub
 picks `.github/README.md`, then the root `README.md`, then `docs/README.md`, and ark scores the
-same one. When the root has no project manifest and the only manifests are in one
+same one, passing over a blank file (when every one is blank, the root `README.md` still counts as
+present). When the root has no project manifest and the only manifests are in one
 top-level folder (for example `frontend/package.json`), that folder's `README.md` counts. In a repository with no detected
 ecosystem, `profile/README.md` counts, because an organization's `.github` repository shows it on
 the organization page. With several project folders and no root README, the README is still
@@ -224,9 +225,14 @@ any other script, not named for another role, whose command runs `tsc` or `vue-t
 named `typecheck` or `type-check` through npm, pnpm, yarn, bun, turbo, nx, or lerna
 (`"types": "tsc --noEmit"`, `"types": "tsc"` with a Next.js tsconfig,
 `"types": "turbo run typecheck"`). The checker must be the command a step of the script runs
-(steps are split at `&&`, `||`, `;`, `|`, and parentheses), directly or through `npx`, `bunx`, `npm exec`,
-`pnpm exec`, `pnpm <bin>`, `yarn <bin>`, `env`, `cross-env`, `node <path>`, `uv run`, `poetry run`,
-`pipenv run`, `pdm run`, `hatch run`, or `python -m`, so `"verify": "echo tsc --noEmit"` does not count. Shell quotes are removed, so
+(steps are split at `&&`, `||`, `;`, `|`, and parentheses), directly or through a form that runs
+it: `npx`, `bunx`, `pnpx`, `npm exec` (also `npm --prefix web exec` and `-w`), `pnpm exec`,
+`pnpm dlx`, `pnpm <bin>`, `yarn <bin>`, `yarn run`, `yarn exec`, `yarn dlx`, `yarn workspace <name>`,
+`yarn workspaces foreach`, `bun <bin>`, `bun run`, `bun x`, `node <path>`, `uv run`, `poetry run`,
+`pipenv run`, `pdm run`, `hatch run`, `python -m`, environment assignments, `env`, `cross-env`,
+`dotenv`, `time`, `nice`, `exec`, `command` (not `command -v`), `!`, `if … then`, `{ … }`, and
+leading redirections. So `"verify": "echo tsc --noEmit"` does not count, and neither does text
+after a `#` comment. Shell quotes are removed, so
 `tsc -p "tsconfig.check.json"` reads `tsconfig.check.json`. For npm, pnpm, yarn, and bun only the
 script the package manager runs counts (`pnpm --filter web typecheck`, `npm run typecheck -- --pretty`),
 not arguments passed on to another script (`npm run build -- typecheck`). Scripts that generate or
