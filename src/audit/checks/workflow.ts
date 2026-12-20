@@ -132,7 +132,14 @@ function tool(word: string): string {
  * backslash escapes the next character outside quotes, and `"`, `\`, `$`, or
  * a backtick inside double quotes. An unclosed quote runs to the end of the
  * body, and a `#` that starts a word starts a comment that runs to the end of
- * the line. One pass over the body.
+ * the line. A heredoc body is text, not commands: after `<<WORD` or
+ * `<<-WORD` (see `heredocDelimiter`), the rest of that line is read as usual,
+ * then the lines after it are skipped up to a line that is exactly the
+ * delimiter (after leading tabs for `<<-`), or to the end of the body. Several
+ * heredocs on one line have their bodies one after another, in order. `<<<`
+ * is a here-string, whose word is read as usual, and `<<` inside `((`…`))`
+ * arithmetic (`$((1<<2))`) is a shift. One pass over the body; a heredoc
+ * delimiter word is read twice.
  */
 function scriptCommands(body: string): string[][] {
   const commands: string[][] = [];
@@ -141,6 +148,10 @@ function scriptCommands(body: string): string[][] {
   // A word can be empty (`""`), so whether one is open is kept separately.
   let open = false;
   let quote = '';
+  // Open parentheses inside `((`…`))` arithmetic, where `<<` is a shift.
+  let arithmetic = 0;
+  // Heredocs whose bodies start after the current line.
+  const heredocs: Heredoc[] = [];
   const endWord = () => {
     if (open) words.push(word);
     word = '';
@@ -189,8 +200,32 @@ function scriptCommands(body: string): string[][] {
     ) {
       word += ch;
       open = true;
+    } else if (ch === '<' && body[i + 1] === '<' && arithmetic === 0) {
+      // A run of `<` is one operator: `<<` starts a heredoc, `<<<` does not.
+      let end = i + 2;
+      while (body[end] === '<') end++;
+      if (end === i + 2) {
+        const heredoc = heredocDelimiter(body, end);
+        if (heredoc) heredocs.push(heredoc);
+      }
+      word += body.slice(i, end);
+      open = true;
+      i = end - 1;
     } else if ('&|;()\n\r'.includes(ch)) {
+      if (ch === '(') {
+        if (arithmetic > 0) arithmetic++;
+        else if (body[i + 1] === '(') {
+          arithmetic = 2;
+          i++;
+        }
+      } else if (ch === ')' && arithmetic > 0) {
+        arithmetic--;
+      }
       endCommand();
+      if (ch === '\n' && heredocs.length > 0) {
+        i = skipHeredocBodies(body, i + 1, heredocs);
+        heredocs.length = 0;
+      }
     } else {
       word += ch;
       open = true;
@@ -198,6 +233,76 @@ function scriptCommands(body: string): string[][] {
   }
   endCommand();
   return commands;
+}
+
+/** A heredoc's delimiter, and whether `<<-` lets its lines start with tabs. */
+type Heredoc = { delimiter: string; tabs: boolean };
+
+/**
+ * The heredoc that a `<<` ending just before `start` opens: an optional `-`
+ * (`<<-`), blanks, then the delimiter word with quotes and backslashes
+ * removed (`<<'EOF'`, `<<"EOF"`, `<<\EOF`, and `<<E"O"F` all end at `EOF`).
+ * The word ends at a blank, line break, or `;&|()<>` outside quotes; a quoted
+ * empty word (`<<''`) is a delimiter. Null when there is no word.
+ */
+function heredocDelimiter(body: string, start: number): Heredoc | null {
+  let i = start;
+  const tabs = body[i] === '-';
+  if (tabs) i++;
+  while (body[i] === ' ' || body[i] === '\t') i++;
+  let delimiter = '';
+  let found = false;
+  for (; i < body.length; i++) {
+    const ch = body[i];
+    if (ch === "'") {
+      const close = body.indexOf("'", i + 1);
+      const end = close < 0 ? body.length : close;
+      delimiter += body.slice(i + 1, end);
+      i = end;
+    } else if (ch === '"') {
+      for (i++; i < body.length && body[i] !== '"'; i++) {
+        if (body[i] === '\\' && '"\\$`'.includes(body[i + 1] ?? ' ')) i++;
+        delimiter += body[i];
+      }
+    } else if (ch === '\\') {
+      if (i + 1 < body.length) delimiter += body[++i];
+    } else if (' \t\n;&|()<>'.includes(ch)) {
+      break;
+    } else {
+      delimiter += ch;
+    }
+    found = true;
+  }
+  return found ? { delimiter, tabs } : null;
+}
+
+/**
+ * Skips the bodies of `heredocs`, one after another, starting at the line
+ * that begins at `start`. Each body ends after a line that is exactly its
+ * delimiter (after leading tabs for `<<-`); an unterminated body runs to the
+ * end. Returns the index of the line break that ends the last delimiter line,
+ * or the body length. Each line is looked at once.
+ */
+function skipHeredocBodies(
+  body: string,
+  start: number,
+  heredocs: readonly Heredoc[],
+): number {
+  let line = start;
+  for (const { delimiter, tabs } of heredocs) {
+    for (;;) {
+      if (line > body.length) return body.length;
+      const found = body.indexOf('\n', line);
+      const end = found < 0 ? body.length : found;
+      let text = line;
+      if (tabs) while (text < end && body[text] === '\t') text++;
+      line = end + 1;
+      if (end - text === delimiter.length && body.startsWith(delimiter, text)) {
+        break;
+      }
+    }
+  }
+  return Math.min(line - 1, body.length);
 }
 
 /** Options that take a value, so the value is not read as a command or script. */

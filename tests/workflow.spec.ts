@@ -467,6 +467,75 @@ describe('checkWorkflow', () => {
     expect((await checkWorkflow(repoPath)).score).toBe(3);
   });
 
+  it('does not read heredoc bodies or here-strings as commands (#80)', async () => {
+    for (const body of [
+      'cat <<EOF\ntsc --noEmit\nEOF',
+      "cat <<'EOF'\ntsc --noEmit\nEOF",
+      'cat <<"EOF"\ntsc --noEmit\nEOF',
+      'cat <<\\EOF\ntsc --noEmit\nEOF',
+      'cat << EOF\ntsc --noEmit\nEOF',
+      'cat <<-EOF\n\ttsc --noEmit\n\tEOF',
+      'cat <<EOF; echo done\ntsc --noEmit\nEOF',
+      '0<<EOF cat\ntsc --noEmit\nEOF',
+      'x=$(cat <<EOF\ntsc --noEmit\nEOF\n)',
+      // Unterminated: the body runs to the end of the script.
+      'cat <<EOF\ntsc --noEmit',
+      // Only a line that is exactly the delimiter ends the body; `<<-`
+      // strips leading tabs, not spaces, and `<<` strips nothing.
+      'cat <<EOF\nEOF \ntsc --noEmit',
+      'cat <<EOF\n\tEOF\ntsc --noEmit',
+      'cat <<-EOF\n  EOF\ntsc --noEmit',
+      'cat <<EOF\nEOFX\ntsc --noEmit\nEOF',
+      // Bodies follow one another in the order of their operators.
+      'cat <<A <<B\na\nA\ntsc --noEmit\nB',
+      'cat <<EOF\nEOF\ncat <<EOF\ntsc --noEmit\nEOF',
+      // A here-string's word is a string.
+      'cat <<< "tsc --noEmit"',
+      "cat <<<'tsc --noEmit'",
+      'cat <<< tsc --noEmit',
+    ]) {
+      await writePackageJson(repoPath, { types: body });
+      expect(await missingTypecheck(), JSON.stringify(body)).toBe(true);
+    }
+    for (const body of [
+      'cat <<EOF\nx\nEOF\ntsc --noEmit',
+      'tsc --noEmit <<EOF\nx\nEOF',
+      // The rest of the operator's line is still a command line.
+      'cat <<EOF && tsc --noEmit\nx\nEOF',
+      'cat <<-EOF\n\tx\n\t\tEOF\ntsc --noEmit',
+      "cat <<'E O F'\nx\nE O F\ntsc --noEmit",
+      'cat <<E"O"F\nx\nEOF\ntsc --noEmit',
+      'cat <<A <<B\na\nA\nb\nB\ntsc --noEmit',
+      'cat <<EOF\r\nx\r\nEOF\r\ntsc --noEmit',
+      // A quote in a body does not open a string that runs past it.
+      "cat <<EOF\nit's\nEOF\ntsc --noEmit",
+      'x=$(cat <<EOF\nx\nEOF\n) && tsc --noEmit',
+      // Not heredocs: quoted, escaped, commented, shifts, here-strings.
+      'echo "<<EOF"\ntsc --noEmit',
+      "echo '<<EOF'\ntsc --noEmit",
+      'echo \\<<EOF\ntsc --noEmit',
+      'echo hi # <<EOF\ntsc --noEmit',
+      'echo $((1<<2))\ntsc --noEmit',
+      'echo $(( (1 << 2) + 1 ))\ntsc --noEmit',
+      '((x <<= 1)); tsc --noEmit',
+      'cat <<< x\ntsc --noEmit',
+      'cat <<<EOF\ntsc --noEmit',
+    ]) {
+      await writePackageJson(repoPath, { types: body });
+      expect((await checkWorkflow(repoPath)).score, JSON.stringify(body)).toBe(
+        3,
+      );
+    }
+  });
+
+  it('does not read a heredoc body as the tsc project (#80)', async () => {
+    await writeFile(path.join(repoPath, 'tsconfig.json'), NEXT_TSCONFIG);
+    await writePackageJson(repoPath, { types: 'cat <<EOF\ntsc\nEOF' });
+    expect(await missingTypecheck()).toBe(true);
+    await writePackageJson(repoPath, { types: 'cat <<EOF\nx\nEOF\ntsc' });
+    expect((await checkWorkflow(repoPath)).score).toBe(3);
+  });
+
   it('keeps exact names for other package.json roles', async () => {
     await writePackageJson(repoPath, {
       start: 'node .',

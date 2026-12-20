@@ -147,6 +147,21 @@ describe('auditCategory', () => {
     expect(await auditCategory(repoPath, 'unknown-category')).toBeNull();
   });
 
+  it('gives no typecheck credit for a command inside a heredoc body (#80)', async () => {
+    await writeFile(
+      path.join(repoPath, 'package.json'),
+      JSON.stringify({ scripts: { types: 'cat <<EOF\ntsc --noEmit\nEOF' } }),
+    );
+    const report = await auditRepo(repoPath);
+    const workflow = report.categories.find((c) => c.id === 'workflow');
+    expect(workflow?.score).toBe(0);
+    expect(
+      workflow?.findings.some((f) =>
+        f.message.startsWith('Missing typecheck script'),
+      ),
+    ).toBe(true);
+  });
+
   it('runs every registered check id', async () => {
     for (const id of ALL_CHECK_IDS) {
       const cat = await auditCategory(projectRoot, id);
