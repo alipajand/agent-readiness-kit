@@ -13,11 +13,11 @@ Coding agents do better work in repositories that say how to build, test, and wh
 
 ## Installation
 
-`ark` is not on npm yet; it will be published as `@alipajand/agent-readiness-kit`. The unscoped `agent-readiness-kit` package on npm is an unrelated project. Until then, run the `v1.2.1` release from GitHub, pinned to its commit (npm 11 or later):
+`ark` is not on npm yet; it will be published as `@alipajand/agent-readiness-kit`. The unscoped `agent-readiness-kit` package on npm is an unrelated project. Until then, run the `v1.2.2` release from GitHub, pinned to its commit (npm 11 or later):
 
 ```bash
 npx --yes --allow-git=all \
-  --package=github:alipajand/agent-readiness-kit#db333be157ba3321d5b10b57fe21616d776954bf \
+  --package=github:alipajand/agent-readiness-kit#ee229060fc286f8f72139e67cc50b46247d77e15 \
   -- ark audit
 ```
 
