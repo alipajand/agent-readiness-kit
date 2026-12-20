@@ -168,6 +168,26 @@ describe('hostile input stays linear', () => {
           ),
         ),
     ],
+    [
+      'a script of heredoc openers on one line, then body lines',
+      () => runsTypecheck(`${run('<<A ')}\n${run('x\n')}`),
+    ],
+    ['a script of unterminated heredocs', () => runsTypecheck(run('<<A\n'))],
+    ['a script of short heredocs', () => runsTypecheck(run('cat <<A\nA\n'))],
+    ['a long heredoc body', () => runsTypecheck(`cat <<A\n${run('x')}`)],
+    [
+      'a heredoc body of tabs',
+      () => runsTypecheck(`cat <<-A\n${run('\t')}\n${run('\t\n')}`),
+    ],
+    [
+      'a long heredoc delimiter',
+      () => runsTypecheck(`cat <<${run('x')}\n${run('x')}y\n${run('x')}\n`),
+    ],
+    [
+      'a script of quoted heredoc delimiters',
+      () => runsTypecheck(run(`<<"'<<\\`)),
+    ],
+    ['a script of shifts', () => runsTypecheck(run('$((1<<2)) <<< '))],
   ])('%s', (_name, check) => {
     const started = performance.now();
     check();
