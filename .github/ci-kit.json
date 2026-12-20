@@ -13,7 +13,9 @@
         "pnpm-lock.yaml",
         "pnpm-workspace.yaml",
         "tsconfig.json",
-        "vitest.config.ts"
+        "vitest.config.ts",
+        "README.md",
+        "LICENSE"
       ]
     },
     "package": {
@@ -25,7 +27,9 @@
         "pnpm-lock.yaml",
         "pnpm-workspace.yaml",
         "tsconfig.json",
-        "vitest.config.ts"
+        "vitest.config.ts",
+        "README.md",
+        "LICENSE"
       ]
     },
     "same-audit-everywhere": {
@@ -37,7 +41,9 @@
         "pnpm-lock.yaml",
         "pnpm-workspace.yaml",
         "tsconfig.json",
-        "vitest.config.ts"
+        "vitest.config.ts",
+        "README.md",
+        "LICENSE"
       ]
     }
   },
@@ -60,9 +66,7 @@
     "docs/**",
     "CHANGELOG.md",
     "CONTRIBUTING.md",
-    "README.md",
     "SECURITY.md",
-    "LICENSE",
     ".env.example",
     ".gitignore",
     ".github/ISSUE_TEMPLATE/**",
