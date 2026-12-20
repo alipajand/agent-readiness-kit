@@ -133,14 +133,23 @@ export async function findReadme(
   ecosystems: DetectedEcosystems,
 ): Promise<ReadmeLocation | null> {
   // GitHub's own order when several exist: `.github/`, the root, `docs/`.
+  // A blank file is passed over, so an empty `.github/README.md` does not
+  // hide the root README; when every one is blank, the root one still counts
+  // as present, as before.
   // README names are matched in any case (`Readme.md`), on every platform.
+  const blank: ReadmeLocation[] = [];
   for (const [rel, kind] of [
     ['.github/README.md', 'github'],
     ['README.md', 'root'],
     ['docs/README.md', 'docs'],
   ] as const) {
     const found = await findFileIgnoringCase(repoPath, [rel]);
-    if (found) return { rel: found, kind };
+    if (!found) continue;
+    if (await hasContent(repoPath, found)) return { rel: found, kind };
+    blank.push({ rel: found, kind });
+  }
+  if (blank.length > 0) {
+    return blank.find((r) => r.kind === 'root') ?? blank[0];
   }
   // Only when the root is not a project itself: a Go module at the root with
   // a `web/README.md` beside it still lacks a README.

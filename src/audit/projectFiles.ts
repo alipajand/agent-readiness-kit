@@ -403,7 +403,8 @@ export async function readRootJson<T>(
  */
 export function parseJsonc<T>(raw: string | null): T | null {
   if (raw === null) return null;
-  const code = withoutJsonComments(raw);
+  // TypeScript accepts a leading byte order mark; JSON.parse does not.
+  const code = withoutJsonComments(raw.replace(/^\uFEFF/, ''));
   return code === null ? null : parseJson<T>(withoutTrailingCommas(code));
 }
 

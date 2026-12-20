@@ -131,7 +131,8 @@ function tool(word: string): string {
  * redirections, not separators. Single quotes keep everything as written; a
  * backslash escapes the next character outside quotes, and `"`, `\`, `$`, or
  * a backtick inside double quotes. An unclosed quote runs to the end of the
- * body. One pass over the body.
+ * body, and a `#` that starts a word starts a comment that runs to the end of
+ * the line. One pass over the body.
  */
 function scriptCommands(body: string): string[][] {
   const commands: string[][] = [];
@@ -173,6 +174,15 @@ function scriptCommands(body: string): string[][] {
       open = true;
     } else if (ch === ' ' || ch === '\t') {
       endWord();
+    } else if (ch === '#' && !open) {
+      // A `#` that starts a word starts a comment that runs to the line end.
+      while (
+        i + 1 < body.length &&
+        body[i + 1] !== '\n' &&
+        body[i + 1] !== '\r'
+      ) {
+        i++;
+      }
     } else if (
       ch === '&' &&
       (body[i - 1] === '>' || body[i - 1] === '<' || body[i + 1] === '>')
@@ -193,11 +203,36 @@ function scriptCommands(body: string): string[][] {
 /** Options that take a value, so the value is not read as a command or script. */
 const VALUE_OPTIONS: Record<string, ReadonlySet<string>> = {
   env: new Set(['-u', '--unset', '-C', '--chdir']),
-  // npx, bunx, pnpm dlx, npm exec, and bun x: the package to install first.
-  exec: new Set(['-p', '--package']),
+  dotenv: new Set(['-e', '-v', '-p']),
+  nice: new Set(['-n']),
+  exec: new Set(['-a']),
+  // npx, bunx, pnpm dlx, npm exec, yarn dlx, and bun x: the package to
+  // install first, npm's command string, and npm's workspace.
+  run: new Set(['-p', '--package', '-c', '--call', '-w', '--workspace']),
   node: new Set(['-r', '--require', '--import', '--loader']),
-  npm: new Set(['-w', '--workspace', '--prefix', '--script-shell']),
-  pnpm: new Set(['-F', '--filter', '--filter-prod', '-C', '--dir']),
+  npm: new Set([
+    '-w',
+    '--workspace',
+    '--prefix',
+    '--script-shell',
+    '--loglevel',
+    '--userconfig',
+    '--cache',
+    '--registry',
+  ]),
+  pnpm: new Set([
+    '-F',
+    '--filter',
+    '--filter-prod',
+    '-C',
+    '--dir',
+    '--workspace-concurrency',
+    '--reporter',
+    '--resume-from',
+    '--loglevel',
+    '--test-pattern',
+    '--changed-files-ignore-pattern',
+  ]),
   yarn: new Set(['--cwd', '--from', '--include', '--exclude', '-j', '--jobs']),
   bun: new Set(['-F', '--filter', '--cwd', '--shell']),
 };
@@ -217,16 +252,65 @@ function skipOptions(
 }
 
 /**
- * Index of the command word at or after `i`, past environment assignments
- * and the `env` and `cross-env` wrappers, which run the rest of the words as
- * given.
+ * Index just past a redirection at `words[i]` (`2>/dev/null`, `>`, `&>`
+ * followed by its file), or `i` when the word is not one.
  */
-function afterEnvironment(words: readonly string[], i: number): number {
+function skipRedirection(words: readonly string[], i: number): number {
+  const word = words[i];
+  if (word === undefined) return i;
+  let k = 0;
+  while (k < word.length && word[k] >= '0' && word[k] <= '9') k++;
+  const starts =
+    word[k] === '>' ||
+    word[k] === '<' ||
+    (word[k] === '&' && word[k + 1] === '>');
+  if (!starts) return i;
+  while (k < word.length && '<>&|'.includes(word[k])) k++;
+  // `>` alone takes the next word as its file; `2>/dev/null` does not.
+  return k === word.length ? i + 2 : i + 1;
+}
+
+/** Shell keywords that run the command after them. */
+const SHELL_KEYWORDS = new Set([
+  '!',
+  '{',
+  'if',
+  'then',
+  'else',
+  'elif',
+  'while',
+  'until',
+  'do',
+]);
+
+/**
+ * Index of the command word at or after `i`, past environment assignments,
+ * leading redirections, shell keywords (`if`, `then`, `!`, `{`), and
+ * wrappers that run the rest of the words as given: `env`, `cross-env`,
+ * `dotenv [--]`, `time`, `nice`, `exec`, and `command`. `command -v`, which
+ * only prints where a program is, runs nothing, so it gives the end of the
+ * words.
+ */
+function afterPrefixes(words: readonly string[], i: number): number {
   for (;;) {
+    const start = i;
     while (i < words.length && ENV_ASSIGNMENT.test(words[i])) i++;
-    if (words[i] === 'env') i = skipOptions(words, i + 1, VALUE_OPTIONS.env);
-    else if (words[i] === 'cross-env' || words[i] === 'cross-env-shell') i++;
-    else return i;
+    i = skipRedirection(words, i);
+    const word = words[i];
+    if (word === undefined) return i;
+    if (SHELL_KEYWORDS.has(word) || word === 'time') {
+      i = skipOptions(words, i + 1);
+    } else if (word === 'env' || word === 'dotenv' || word === 'nice') {
+      i = skipOptions(words, i + 1, VALUE_OPTIONS[word]);
+    } else if (word === 'exec') {
+      i = skipOptions(words, i + 1, VALUE_OPTIONS.exec);
+    } else if (word === 'command') {
+      if (words[i + 1] === '-v' || words[i + 1] === '-V') return words.length;
+      i = skipOptions(words, i + 1);
+    } else if (word === 'cross-env' || word === 'cross-env-shell') {
+      i++;
+    }
+    if (i === start) return i;
   }
 }
 
@@ -234,44 +318,86 @@ const PYTHON_RUNNERS = new Set(['uv', 'poetry', 'pipenv', 'pdm', 'hatch']);
 const PYTHON = /^python(?:3(?:\.\d+)?)?$/;
 
 /**
- * The command a script segment runs and its arguments, past environment
- * assignments, `env`, `cross-env`, and wrappers that run a program as given:
- * `npx`, `bunx`, `pnpx`, `bun x`, `npm exec`, `pnpm exec`, `pnpm dlx`,
- * `yarn exec`, `pnpm <bin>`, `yarn <bin>`, `node <file>`, `uv run`,
- * `poetry run`, `pipenv run`, `pdm run`, `hatch run`, and `python -m`.
- * Options between a wrapper and the command (`uv run --frozen mypy`) are
- * skipped. Each word is passed over once.
+ * Index of the program that the wrapper at `words[i]` runs, or -1 when the
+ * word is not a wrapper: `npx`, `bunx`, `pnpx`, `npm exec` (also after npm's
+ * own options, `npm --prefix web exec`), `pnpm exec`, `pnpm dlx`,
+ * `pnpm <bin>`, `yarn <bin>`, `yarn run`, `yarn exec`, `yarn dlx` (also
+ * after `yarn workspace <name>` or `yarn workspaces foreach`), `bun <bin>`,
+ * `bun run`, `bun x`, `node <file>`, `uv run`, `poetry run`, `pipenv run`,
+ * `pdm run`, `hatch run`, and `python -m`. Options are skipped. The result
+ * is always past `i`.
  */
-function commandWords(words: readonly string[]): string[] {
+function wrappedProgram(words: readonly string[], i: number): number {
+  const first = words[i];
+  const second = words[i + 1];
+  if (first === 'npx' || first === 'bunx' || first === 'pnpx') {
+    return skipOptions(words, i + 1, VALUE_OPTIONS.run);
+  }
+  if (first === 'npm') {
+    const j = skipOptions(words, i + 1, VALUE_OPTIONS.npm);
+    return words[j] === 'exec' || words[j] === 'x'
+      ? skipOptions(words, j + 1, VALUE_OPTIONS.run)
+      : -1;
+  }
+  if (first === 'pnpm') {
+    const j = skipOptions(words, i + 1, VALUE_OPTIONS.pnpm);
+    return words[j] === 'exec' || words[j] === 'dlx'
+      ? skipOptions(words, j + 1, VALUE_OPTIONS.run)
+      : j;
+  }
+  if (first === 'yarn') {
+    let j = skipOptions(words, i + 1, VALUE_OPTIONS.yarn);
+    for (;;) {
+      const word = words[j];
+      if (word === 'workspace') {
+        j = skipOptions(words, j + 2, VALUE_OPTIONS.yarn);
+      } else if (word === 'workspaces' || word === 'foreach') {
+        j = skipOptions(words, j + 1, VALUE_OPTIONS.yarn);
+      } else if (word === 'run' || word === 'exec' || word === 'dlx') {
+        return skipOptions(words, j + 1, VALUE_OPTIONS.run);
+      } else {
+        return j;
+      }
+    }
+  }
+  if (first === 'bun') {
+    const j = skipOptions(words, i + 1, VALUE_OPTIONS.bun);
+    if (words[j] === 'x') return skipOptions(words, j + 1, VALUE_OPTIONS.run);
+    if (words[j] === 'run') return skipOptions(words, j + 1, VALUE_OPTIONS.bun);
+    return j;
+  }
+  if (first === 'node') return skipOptions(words, i + 1, VALUE_OPTIONS.node);
+  if (
+    (PYTHON_RUNNERS.has(first) && second === 'run') ||
+    (PYTHON.test(first ?? '') && second === '-m')
+  ) {
+    return skipOptions(words, i + 2);
+  }
+  return -1;
+}
+
+/**
+ * Where each program of a script segment starts: the first after prefixes
+ * (see `afterPrefixes`), then each program a wrapper runs (see
+ * `wrappedProgram`). The last one is the command the segment runs, so
+ * `npx tsc --noEmit` ends at `tsc`. Each word is passed over once.
+ */
+function programStarts(words: readonly string[]): number[] {
+  const starts: number[] = [];
   let i = 0;
   for (;;) {
-    i = afterEnvironment(words, i);
-    const first = words[i];
-    const second = words[i + 1];
-    let next = -1;
-    if (first === 'npx' || first === 'bunx' || first === 'pnpx') {
-      next = skipOptions(words, i + 1, VALUE_OPTIONS.exec);
-    } else if (
-      (first === 'npm' && (second === 'exec' || second === 'x')) ||
-      (first === 'bun' && second === 'x')
-    ) {
-      next = skipOptions(words, i + 2, VALUE_OPTIONS.exec);
-    } else if (first === 'pnpm' || first === 'yarn') {
-      next = skipOptions(words, i + 1, VALUE_OPTIONS[first]);
-      if (words[next] === 'exec' || words[next] === 'dlx') {
-        next = skipOptions(words, next + 1, VALUE_OPTIONS.exec);
-      }
-    } else if (first === 'node') {
-      next = skipOptions(words, i + 1, VALUE_OPTIONS.node);
-    } else if (
-      (PYTHON_RUNNERS.has(first) && second === 'run') ||
-      (PYTHON.test(first ?? '') && second === '-m')
-    ) {
-      next = skipOptions(words, i + 2);
-    }
-    if (next < 0) return words.slice(i);
+    i = afterPrefixes(words, i);
+    starts.push(i);
+    const next = wrappedProgram(words, i);
+    if (next < 0) return starts;
     i = next;
   }
+}
+
+/** The command a script segment runs and its arguments. */
+function commandWords(words: readonly string[]): string[] {
+  const starts = programStarts(words);
+  return words.slice(starts[starts.length - 1]);
 }
 
 /**
@@ -279,7 +405,7 @@ function commandWords(words: readonly string[]): string[] {
  * `tsc` or `vue-tsc` with `--noEmit` (and not `--emitDeclarationOnly`),
  * `svelte-check`, or a Python checker (`mypy`, `pyright`, `basedpyright`,
  * `pyre check`), each as the command a segment runs, directly or through a
- * wrapper that runs it (see `commandWords`). Each `&&`, `||`, `;`, or `|`
+ * wrapper that runs it (see `programStarts`). Each `&&`, `||`, `;`, or `|`
  * segment is checked on its own, so `tsc --emitDeclarationOnly && tsc
  * --noEmit` counts, `tsc -p . && eslint --noEmit` does not, and neither do
  * `pip install mypy` or `echo tsc --noEmit`.
@@ -289,8 +415,9 @@ export function runsTypecheck(
   isNoEmitProject?: (project: string) => boolean,
 ): boolean {
   for (const words of scriptCommands(body)) {
-    if (runsTypecheckScript(words)) return true;
-    const command = commandWords(words);
+    const starts = programStarts(words);
+    if (runsTypecheckScript(words, starts)) return true;
+    const command = words.slice(starts[starts.length - 1]);
     const name = command.length > 0 ? tool(command[0]) : '';
     if (name === 'svelte-check' || PYTHON_CHECKERS.has(name)) return true;
     if (name === 'pyre' && command[1] === 'check') return true;
@@ -334,8 +461,12 @@ const TASK_RUNNERS = new Set(['turbo', 'nx', 'lerna']);
  * not one of their own commands (`pnpm -r typecheck`). Options and their
  * values are skipped (`pnpm --filter web typecheck`), as are yarn's
  * `workspace <name>`, `workspaces`, and `foreach`, and pnpm's `recursive`.
- * Arguments after the script name or after `--` are passed to the script, so
- * `npm run build -- typecheck` runs `build`.
+ * A `--` before the script name only ends the options
+ * (`npm run -- typecheck`). Arguments after the script name are passed to
+ * the script, so `npm run build -- typecheck` runs `build`. The scan stops
+ * at the first word that is not an option or one of those commands, which is
+ * where `wrappedProgram` stops too, so later program starts do not read the
+ * same words again.
  */
 function selectedScript(
   manager: string,
@@ -344,10 +475,14 @@ function selectedScript(
 ): string | null {
   const withValue = VALUE_OPTIONS[manager] ?? NO_OPTIONS;
   let afterRun = false;
+  let optionsEnded = false;
   for (let i = start; i < words.length; i++) {
     const word = words[i];
-    if (word === '--') return null;
-    if (word.startsWith('-')) {
+    if (!optionsEnded && word === '--') {
+      optionsEnded = true;
+      continue;
+    }
+    if (!optionsEnded && word.startsWith('-')) {
       if (withValue.has(word)) i++;
       continue;
     }
@@ -372,17 +507,21 @@ function selectedScript(
  * True when a segment runs a script or task named `typecheck` or
  * `type-check` (`turbo run typecheck`, `pnpm -r typecheck`,
  * `npm run typecheck`, `yarn typecheck`, `nx run-many -t typecheck`), also
- * through `npx` or `pnpm exec`. Only the script a package manager selects
- * counts, not arguments passed on to it.
+ * through a wrapper (`npx turbo run typecheck`,
+ * `npm exec -- npm run -w web typecheck`). Only the script a package manager
+ * selects counts, not arguments passed on to it.
  */
-function runsTypecheckScript(words: readonly string[]): boolean {
-  const at = afterEnvironment(words, 0);
-  const manager = words[at];
-  if (PACKAGE_MANAGERS.has(manager)) {
+function runsTypecheckScript(
+  words: readonly string[],
+  starts: readonly number[],
+): boolean {
+  for (const at of starts) {
+    const manager = words[at];
+    if (!PACKAGE_MANAGERS.has(manager)) continue;
     const script = selectedScript(manager, words, at + 1);
     if (script !== null && TYPECHECK_TASK.test(script)) return true;
   }
-  const command = commandWords(words);
+  const command = words.slice(starts[starts.length - 1]);
   if (command.length === 0 || !TASK_RUNNERS.has(tool(command[0]))) {
     return false;
   }

@@ -149,6 +149,25 @@ describe('hostile input stays linear', () => {
       () => runsTypecheck(`yarn ${run('workspaces foreach --from x ')}`),
     ],
     ['a script of separators', () => runsTypecheck(run('tsc&&|;()'))],
+    [
+      'a script of shell prefixes and keywords',
+      () => runsTypecheck(run('time -p nice -n 1 if then ! { dotenv -e x -- ')),
+    ],
+    ['a script of redirections', () => runsTypecheck(run('> x 2>/dev/null '))],
+    ['a script of comments', () => runsTypecheck(run('# x\n'))],
+    [
+      'a script of package manager options',
+      () => runsTypecheck(`npm ${run('--loglevel x -- ')}`),
+    ],
+    [
+      'a script of package manager wrappers',
+      () =>
+        runsTypecheck(
+          run(
+            'npm --prefix x exec -w x -- yarn workspace x run bun run --bun ',
+          ),
+        ),
+    ],
   ])('%s', (_name, check) => {
     const started = performance.now();
     check();

@@ -364,6 +364,32 @@ describe('READMEs outside the root and docs/ pages', () => {
     );
   });
 
+  it('skips a blank README location and falls through to the next one (#73)', async () => {
+    const rich = [
+      '# Project',
+      '## Overview',
+      '## Install',
+      '## Usage',
+      '## Development',
+      '## License',
+      ...Array.from({ length: 20 }, (_, i) => `Line ${i}`),
+    ].join('\n');
+    await put(repo, '.github/README.md', ' \n\t\n');
+    await put(repo, 'README.md', rich);
+    expect(messages(await checkArchitecture(repo))).toContain(
+      'README.md found',
+    );
+    const docs = await checkDocumentation(repo);
+    expect(docs.score).toBe(4);
+    expect(docs.findings[0].files).toEqual(['README.md']);
+    // With every location blank, the root README still counts as present.
+    await put(repo, 'README.md', '');
+    expect((await checkArchitecture(repo)).score).toBe(5);
+    expect(messages(await checkArchitecture(repo))).toContain(
+      'README.md found',
+    );
+  });
+
   it('accepts profile/README.md in an organization profile repository', async () => {
     await put(repo, 'profile/README.md', '# Our org');
     await put(repo, 'CONTRIBUTING.md', '# Contributing');

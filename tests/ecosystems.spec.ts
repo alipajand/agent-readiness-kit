@@ -343,6 +343,10 @@ describe('parseJsonc (#73)', () => {
     expect(parseJsonc('{"a": "x\\" , }"}')).toEqual({ a: 'x" , }' });
   });
 
+  it('reads a file that starts with a byte order mark', () => {
+    expect(parseJsonc('﻿{"a": true}')).toEqual({ a: true });
+  });
+
   it('removes a trailing comma followed by a comment', () => {
     expect(parseJsonc('{"a": 1, /* last */ }')).toEqual({ a: 1 });
     expect(parseJsonc('[1, // last\n]')).toEqual([1]);
