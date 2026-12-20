@@ -478,6 +478,8 @@ describe('checkWorkflow', () => {
       'cat <<EOF; echo done\ntsc --noEmit\nEOF',
       '0<<EOF cat\ntsc --noEmit\nEOF',
       'x=$(cat <<EOF\ntsc --noEmit\nEOF\n)',
+      'x=$(cat <<EOF\ntsc --noEmit\nEOF)',
+      'x=`cat <<EOF\ntsc --noEmit\nEOF`',
       // Unterminated: the body runs to the end of the script.
       'cat <<EOF\ntsc --noEmit',
       // Only a line that is exactly the delimiter ends the body; `<<-`
@@ -510,6 +512,10 @@ describe('checkWorkflow', () => {
       // A quote in a body does not open a string that runs past it.
       "cat <<EOF\nit's\nEOF\ntsc --noEmit",
       'x=$(cat <<EOF\nx\nEOF\n) && tsc --noEmit',
+      // A command substitution can close on the delimiter line.
+      'x=$(cat <<EOF\nx\nEOF)\ntsc --noEmit',
+      'x=$(cat <<EOF\nx\nEOF) && tsc --noEmit',
+      'x=`cat <<EOF\nx\nEOF`\ntsc --noEmit',
       // Not heredocs: quoted, escaped, commented, shifts, here-strings.
       'echo "<<EOF"\ntsc --noEmit',
       "echo '<<EOF'\ntsc --noEmit",
@@ -517,6 +523,8 @@ describe('checkWorkflow', () => {
       'echo hi # <<EOF\ntsc --noEmit',
       'echo $((1<<2))\ntsc --noEmit',
       'echo $(( (1 << 2) + 1 ))\ntsc --noEmit',
+      'echo ${x:-a<<b}\ntsc --noEmit',
+      'echo $[1<<2]\ntsc --noEmit',
       '((x <<= 1)); tsc --noEmit',
       'cat <<< x\ntsc --noEmit',
       'cat <<<EOF\ntsc --noEmit',

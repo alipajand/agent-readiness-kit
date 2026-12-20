@@ -132,13 +132,16 @@ function tool(word: string): string {
  * backslash escapes the next character outside quotes, and `"`, `\`, `$`, or
  * a backtick inside double quotes. An unclosed quote runs to the end of the
  * body, and a `#` that starts a word starts a comment that runs to the end of
- * the line. A heredoc body is text, not commands: after `<<WORD` or
+ * the line. A heredoc body is not read for commands: after `<<WORD` or
  * `<<-WORD` (see `heredocDelimiter`), the rest of that line is read as usual,
  * then the lines after it are skipped up to a line that is exactly the
- * delimiter (after leading tabs for `<<-`), or to the end of the body. Several
- * heredocs on one line have their bodies one after another, in order. `<<<`
- * is a here-string, whose word is read as usual, and `<<` inside `((`…`))`
- * arithmetic (`$((1<<2))`) is a shift. One pass over the body; a heredoc
+ * delimiter (after leading tabs for `<<-`), or to the end of the body (see
+ * `skipHeredocBodies` for a delimiter that closes a command substitution).
+ * Several heredocs on one line have their bodies one after another, in order.
+ * A shell does run the `$(`…`)` and backtick substitutions of a body whose
+ * delimiter is unquoted; they are skipped too, which can only withhold credit.
+ * `<<<` is a here-string, whose word is read as usual, and `<<` inside
+ * `((`…`))` arithmetic (`$((1<<2))`), `${`…`}` or `$[`…`]` is not a heredoc. One pass over the body; a heredoc
  * delimiter word is read twice.
  */
 function scriptCommands(body: string): string[][] {
@@ -150,6 +153,8 @@ function scriptCommands(body: string): string[][] {
   let quote = '';
   // Open parentheses inside `((`…`))` arithmetic, where `<<` is a shift.
   let arithmetic = 0;
+  // Open `${`…`}` and `$[`…`]` expansions, where `<<` is not a heredoc.
+  let expansion = 0;
   // Heredocs whose bodies start after the current line.
   const heredocs: Heredoc[] = [];
   const endWord = () => {
@@ -200,7 +205,12 @@ function scriptCommands(body: string): string[][] {
     ) {
       word += ch;
       open = true;
-    } else if (ch === '<' && body[i + 1] === '<' && arithmetic === 0) {
+    } else if (
+      ch === '<' &&
+      body[i + 1] === '<' &&
+      arithmetic === 0 &&
+      expansion === 0
+    ) {
       // A run of `<` is one operator: `<<` starts a heredoc, `<<<` does not.
       let end = i + 2;
       while (body[end] === '<') end++;
@@ -227,7 +237,13 @@ function scriptCommands(body: string): string[][] {
         heredocs.length = 0;
       }
     } else {
-      word += ch;
+      if (ch === '$' && (body[i + 1] === '{' || body[i + 1] === '[')) {
+        expansion++;
+        word += ch + body[++i];
+      } else if ((ch === '}' || ch === ']') && expansion > 0) {
+        expansion--;
+        word += ch;
+      } else word += ch;
       open = true;
     }
   }
@@ -280,8 +296,12 @@ function heredocDelimiter(body: string, start: number): Heredoc | null {
  * Skips the bodies of `heredocs`, one after another, starting at the line
  * that begins at `start`. Each body ends after a line that is exactly its
  * delimiter (after leading tabs for `<<-`); an unterminated body runs to the
- * end. Returns the index of the line break that ends the last delimiter line,
- * or the body length. Each line is looked at once.
+ * end. The last body can also end at its delimiter followed by `)` or a
+ * backtick, which closes a command substitution around the heredoc
+ * (`x=$(cat <<EOF … EOF)`); reading then resumes at that character. Returns
+ * the index just before where reading resumes: the line break that ends the
+ * last delimiter line, the delimiter's last character, or the body length.
+ * Each line is looked at once.
  */
 function skipHeredocBodies(
   body: string,
@@ -289,7 +309,8 @@ function skipHeredocBodies(
   heredocs: readonly Heredoc[],
 ): number {
   let line = start;
-  for (const { delimiter, tabs } of heredocs) {
+  for (const [index, { delimiter, tabs }] of heredocs.entries()) {
+    const last = index === heredocs.length - 1;
     for (;;) {
       if (line > body.length) return body.length;
       const found = body.indexOf('\n', line);
@@ -297,8 +318,11 @@ function skipHeredocBodies(
       let text = line;
       if (tabs) while (text < end && body[text] === '\t') text++;
       line = end + 1;
-      if (end - text === delimiter.length && body.startsWith(delimiter, text)) {
-        break;
+      if (!body.startsWith(delimiter, text)) continue;
+      const after = text + delimiter.length;
+      if (after === end) break;
+      if (last && (body[after] === ')' || body[after] === '`')) {
+        return after - 1;
       }
     }
   }
