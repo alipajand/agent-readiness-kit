@@ -19,7 +19,7 @@ Install from npm as `@alipajand/agent-readiness-kit` (Node.js 22.12 or later). T
 npx @alipajand/agent-readiness-kit@1.2.3 audit
 ```
 
-The examples below call `ark` directly; with `npx`, put `npx @alipajand/agent-readiness-kit@1.2.3` in front of them. For dev dependencies, global installs, CI, checking provenance, and building from source, see [docs/INSTALL.md](docs/INSTALL.md).
+The examples below call `ark` directly; to run them with `npx`, replace `ark` with `npx @alipajand/agent-readiness-kit@1.2.3`. For dev dependencies, global installs, CI, checking provenance, and building from source, see [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Example
 
