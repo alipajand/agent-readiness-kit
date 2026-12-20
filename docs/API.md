@@ -196,3 +196,5 @@ Each check in `src/audit/checks/*` exports an async function `(repoPath: string)
 - `checkGitHygiene` — `.gitignore` quality, commitlint config, `.gitattributes`, release automation
 - `checkContainerization` — `Dockerfile`, `docker-compose.yml`, `.dockerignore`
 - `checkIdeConfig` — `.vscode/settings.json`, `extensions.json`, `launch.json`, `tasks.json`
+
+ci-kit validation.
