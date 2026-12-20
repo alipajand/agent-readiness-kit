@@ -1,0 +1,71 @@
+{
+  "$schema": "https://raw.githubusercontent.com/alipajand/ci-kit/main/schema/ci-kit.config.v1.json",
+  "version": 1,
+  "workflow": ".github/workflows/ci.yml",
+  "fullBranches": [],
+  "jobs": {
+    "pack": {
+      "paths": [
+        "src/**",
+        "tests/**",
+        "scripts/**",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "tsconfig.json",
+        "vitest.config.ts"
+      ]
+    },
+    "package": {
+      "paths": [
+        "src/**",
+        "tests/**",
+        "scripts/**",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "tsconfig.json",
+        "vitest.config.ts"
+      ]
+    },
+    "same-audit-everywhere": {
+      "paths": [
+        "src/**",
+        "tests/**",
+        "scripts/**",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "tsconfig.json",
+        "vitest.config.ts"
+      ]
+    }
+  },
+  "alwaysRun": ["check"],
+  "alwaysRunPaths": [
+    "bench/**",
+    "eslint.config.mjs",
+    ".acdrc",
+    ".arkrc",
+    ".claude/**",
+    ".cursor/**",
+    ".cursorrules",
+    "AGENTS.md",
+    "CLAUDE.md",
+    ".editorconfig",
+    ".prettierignore",
+    ".prettierrc.json"
+  ],
+  "noImpact": [
+    "docs/**",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "README.md",
+    "SECURITY.md",
+    "LICENSE",
+    ".env.example",
+    ".gitignore",
+    ".github/ISSUE_TEMPLATE/**",
+    ".github/dependabot.yml"
+  ]
+}
