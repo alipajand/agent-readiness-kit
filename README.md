@@ -13,15 +13,13 @@ Coding agents do better work in repositories that say how to build, test, and wh
 
 ## Installation
 
-`ark` is not on npm yet; it will be published as `@alipajand/agent-readiness-kit`. The unscoped `agent-readiness-kit` package on npm is an unrelated project. Until then, run the `v1.2.3` release from GitHub, pinned to its commit (npm 11 or later):
+Install from npm as `@alipajand/agent-readiness-kit` (Node.js 22.12 or later). The unscoped `agent-readiness-kit` package on npm is an unrelated project.
 
 ```bash
-npx --yes --allow-git=all \
-  --package=github:alipajand/agent-readiness-kit#652a5e62af207f55a48e69fdf6746e8d8723a957 \
-  -- ark audit
+npx @alipajand/agent-readiness-kit@1.2.3 audit
 ```
 
-The examples below call `ark` directly; with `npx`, put the prefix above in front of them. For pnpm, global installs, CI, and building from source, see [docs/INSTALL.md](docs/INSTALL.md).
+The examples below call `ark` directly; with `npx`, put `npx @alipajand/agent-readiness-kit@1.2.3` in front of them. For dev dependencies, global installs, CI, checking provenance, and building from source, see [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Example
 
