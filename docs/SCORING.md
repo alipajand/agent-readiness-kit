@@ -185,8 +185,9 @@ count as Claude context but are not treated as a replacement for a root
 | Monorepo `apps/` + `packages/` directories                                             |      3 |
 | Workspaces in `package.json`, `go.work`, Cargo `[workspace]`, or `[tool.uv.workspace]` |      2 |
 
-**README.** The root `README.md`, or the file GitHub shows in its place: `.github/README.md` or
-`docs/README.md`. When the root has no project manifest and the only manifests are in one
+**README.** The README GitHub shows on the repository page. When there are several, GitHub
+picks `.github/README.md`, then the root `README.md`, then `docs/README.md`, and ark scores the
+same one. When the root has no project manifest and the only manifests are in one
 top-level folder (for example `frontend/package.json`), that folder's `README.md` counts. In a repository with no detected
 ecosystem, `profile/README.md` counts, because an organization's `.github` repository shows it on
 the organization page. With several project folders and no root README, the README is still
@@ -198,9 +199,9 @@ its name (`docs/plan/05-architecture.md`) or inside a `docs/**/architecture/` fo
 Markdown, MDX, or reStructuredText files in an `adr/`, `adrs/`, `decisions/`, `decision-records/`,
 or `rfcs/` folder under `docs/`, `doc/`, `dev-docs/`, or the root, or a `docs/**` decision log:
 a file whose name, after an optional number prefix and words such as `architecture` or `design`,
-starts with the whole word `decisions` or with `decision-record` or `decision-log`
-(`docs/plan/06-decisions.md`, `design-decisions.md`; not `no-decisions.md` or
-`decision-tree.md`). Architecture docs and decision records count only when they have at least one
+starts with the whole word `decisions`, `adr`, or `adrs`, or with `decision-record` or
+`decision-log` (`docs/plan/06-decisions.md`, `design-decisions.md`, `docs/ADR.md`; not
+`no-decisions.md` or `decision-tree.md`). Architecture docs and decision records count only when they have at least one
 non-blank line. An empty `docs/adr` or `docs/decisions` folder still counts, as in 1.1.1. Each of
 these is also looked for inside top-level project folders (`ui/docs/ARCHITECTURE.md`). Fixture,
 example, dependency, and build directories are skipped. README names are matched in any case
@@ -219,12 +220,19 @@ such as `typecheck:all`), or exactly `tsc`, `check:types`, `check-types`, or `ty
 any other script, not named for another role, whose command runs `tsc` or `vue-tsc` with
 `--noEmit` (or without it when the tsconfig it uses, from `-p`, `-b`, or `tsconfig.json` beside the
 `package.json`, sets `compilerOptions.noEmit: true`), and not `--emitDeclarationOnly`; runs
-`svelte-check`; runs `mypy`, `pyright`, `basedpyright`, or `pyre check` as its command (also through
-`uv run`, `poetry run`, `python -m`, or `npx`); or runs a script or task named `typecheck` or
-`type-check` through npm, pnpm, yarn, bun, npx, turbo, nx, or lerna (`"types": "tsc --noEmit"`,
-`"types": "tsc"` with a Next.js tsconfig, `"types": "turbo run typecheck"`). Scripts that generate or emit types, such as
-`"types:generate": "openapi-typescript …"` or `"types": "tsc --emitDeclarationOnly"`, and
-`tsc-alias` do not count. Other `package.json` commands need the exact name. In a repository that is only Go and/or Rust, a build command also earns the typecheck
+`svelte-check`; runs `mypy`, `pyright`, `basedpyright`, or `pyre check`; or runs a script or task
+named `typecheck` or `type-check` through npm, pnpm, yarn, bun, turbo, nx, or lerna
+(`"types": "tsc --noEmit"`, `"types": "tsc"` with a Next.js tsconfig,
+`"types": "turbo run typecheck"`). The checker must be the command a step of the script runs
+(steps are split at `&&`, `||`, `;`, `|`, and parentheses), directly or through `npx`, `bunx`, `npm exec`,
+`pnpm exec`, `pnpm <bin>`, `yarn <bin>`, `env`, `cross-env`, `node <path>`, `uv run`, `poetry run`,
+`pipenv run`, `pdm run`, `hatch run`, or `python -m`, so `"verify": "echo tsc --noEmit"` does not count. Shell quotes are removed, so
+`tsc -p "tsconfig.check.json"` reads `tsconfig.check.json`. For npm, pnpm, yarn, and bun only the
+script the package manager runs counts (`pnpm --filter web typecheck`, `npm run typecheck -- --pretty`),
+not arguments passed on to another script (`npm run build -- typecheck`). Scripts that generate or
+emit types, such as `"types:generate": "openapi-typescript …"` or
+`"types": "tsc --emitDeclarationOnly"`, and `tsc-alias` do not count. A tsconfig with an unclosed
+comment, or a comment between the letters of a value, does not parse and is ignored. Other `package.json` commands need the exact name. In a repository that is only Go and/or Rust, a build command also earns the typecheck
 points, because the compiler type-checks during the build.
 
 | Command     | Points |
@@ -353,7 +361,7 @@ Go has no repository-level package manager config file, so a Go-only repository 
 | Changelog or release notes                           |      3 |
 | `CONTRIBUTING.md`                                    |      2 |
 | `CODE_OF_CONDUCT.md`                                 |      1 |
-| Three or more pages under `docs/`                    |      2 |
+| Three or more pages in one `docs/` tree              |      2 |
 
 Quality sections counted: install, usage, getting started, setup, development, contributing, license, overview.
 The README is found the same way as in the architecture category.
@@ -364,7 +372,8 @@ Changelogs: `CHANGELOG`, `CHANGES`, `HISTORY`, or `NEWS` (with or without `.md`/
 folders under `docs/` (`docs/source/release/`); or per-package `CHANGELOG.md` files in
 `packages/*`, `apps/*`, `crates/*`, or `modules/*` (as Changesets writes them). Documentation pages
 are `.md`, `.mdx`, and `.rst` files with at least one non-blank line under `docs/` or a top-level
-project folder's `docs/`, except `docs/prompts/` (scored under prompt assets) and reports ark
+project folder's `docs/`. The three pages must be in the same tree: one page in each of `docs/`,
+`frontend/docs/`, and `backend/docs/` does not count. Not counted are `docs/prompts/` (scored under prompt assets) and reports ark
 writes (`agent-readiness-report.*`). At most 500 pages are read. `CONTRIBUTING.md` is also found
 as `CONTRIBUTING.rst`, `docs/CONTRIBUTING.md`, or `.github/CONTRIBUTING.md`, in any case.
 

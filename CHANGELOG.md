@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+Edge cases in layout, config parsing, and typecheck detection (#73). Each was reproduced with a failing test first.
+
+- tsconfig files: a block comment is now read as a space, as TypeScript reads it, so `"noEmit": tr/* x */ue` no longer parses as `true`, and a tsconfig with an unclosed block comment is ignored instead of read up to the comment. Trailing commas and comment markers inside strings are kept (`"a": ",]"` is no longer changed to `"a": "]"`).
+- `package.json` scripts are split into words as a shell would: quotes are removed, so `tsc -p "tsconfig.check.json"` reads `tsconfig.check.json` instead of a file named with quotes, and `&&`, `;`, or `|` inside quotes no longer splits a command.
+- The scan of `package.json` script words copied the rest of the word list for each environment assignment or option it skipped, so a 1 MiB script took minutes (80,000 words took 12 seconds). It now passes over each word once.
+
+### Scoring changes
+
+Scores change only for repositories that have these files. None of the 13 local repositories audited before and after changed score or findings.
+
+- Workflow (typecheck, 3 points): `tsc`, `vue-tsc`, and `svelte-check` must be the command a script step runs, as `mypy` and `pyright` already had to be. `"verify": "echo tsc --noEmit"` and `"echo svelte-check is not installed"` no longer earn the points. Wrappers that run the checker still count: `npx`, `bunx`, `npm exec`, `pnpm exec`, `pnpm tsc`, `yarn tsc`, `env`, `cross-env`, `node node_modules/typescript/bin/tsc`, and the Python runners.
+- Workflow (typecheck): for npm, pnpm, yarn, and bun, only the script the package manager runs counts, not arguments passed on to it. `npm run build -- typecheck` and `pnpm build typecheck` no longer count; `pnpm --filter web typecheck`, `npm run -w web typecheck`, `yarn workspace web typecheck`, and `npm run typecheck -- --pretty` do. Arguments after `--` are also ignored for turbo, nx, and lerna. Can lower the score by 3.
+- Workflow (typecheck): a quoted tsconfig path (`tsc -p "tsconfig.check.json"`) now finds a `noEmit` tsconfig. Can raise the score by 3.
+- Architecture and documentation (README): when a repository has both `.github/README.md` and a root `README.md`, ark now scores `.github/README.md`, the one GitHub shows on the repository page, as the documentation already said. Before, the root README won. The architecture README points are unchanged (either file earns them); the documentation README quality points (1, 2, or 4) can go up or down, and the README finding names `.github/README.md`.
+- Architecture (decision records, 7 points): `docs/**` decision logs named only `ADR` or `ADRs` (`docs/ADR.md`) now count, as their name already allowed. Can raise the score by up to 7.
+- Documentation (docs pages, 2 points): the three-page threshold now applies to each docs tree. One page in each of `docs/`, `frontend/docs/`, and `backend/docs/` no longer earns the points; three in any one of them still does. Can lower the score by 2.
+- The JSON report shape and CLI flags are unchanged, and no finding message was added or reworded.
+
 ## [1.2.1] - 2026-12-19
 
 ### Security
