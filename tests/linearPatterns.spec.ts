@@ -1,0 +1,131 @@
+import { describe, it, expect } from 'vitest';
+import { declaresRuffHook } from '../src/audit/checks/codeStyle.js';
+import {
+  noxSessions,
+  withoutComment,
+  withoutStrings,
+} from '../src/audit/projectFiles.js';
+
+// Each function is compared with the expression it replaced, kept only here:
+// those expressions take quadratic or cubic time on hostile input.
+const OLD = {
+  ruffHook: /^\s*-?\s*id:\s*["']?ruff(?:-check)?["']?\s*(?:#.*)?$/m,
+  strings: /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g,
+  comment: /#.*$/,
+};
+
+// mulberry32: a small seeded generator, so a failure can be replayed.
+function random(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const CASES = 20_000;
+const SPACES = [' ', '\t', '\n', '\r', '\u2028', '\u00a0'];
+
+function strings(
+  seed: number,
+  pieces: readonly string[],
+  maxPieces = 16,
+): string[] {
+  const next = random(seed);
+  return Array.from({ length: CASES }, () => {
+    let text = '';
+    const length = Math.floor(next() * maxPieces);
+    for (let i = 0; i < length; i++)
+      text += pieces[Math.floor(next() * pieces.length)];
+    return text;
+  });
+}
+
+describe('linear rewrites match the expressions they replace', () => {
+  it(`declaresRuffHook on ${CASES} pre-commit configs`, () => {
+    const pieces = [
+      'id:',
+      'id',
+      ':',
+      '-',
+      '- ',
+      'ruff',
+      'ruff-check',
+      '-check',
+      'ruff-format',
+      '"',
+      "'",
+      '#',
+      '# x',
+      'x',
+      'repo:',
+      '\n  - id: ',
+      'id: ruff',
+      ' ruff\n',
+      ...SPACES,
+    ];
+    let matched = 0;
+    for (const text of strings(1, pieces)) {
+      const expected = OLD.ruffHook.test(text);
+      if (expected) matched++;
+      expect(declaresRuffHook(text), JSON.stringify(text)).toBe(expected);
+    }
+    expect(matched).toBeGreaterThan(CASES / 50);
+  });
+
+  it(`withoutStrings on ${CASES} lines`, () => {
+    for (const text of strings(
+      2,
+      ['"', "'", '\\', '\\"', "\\'", 'a', '(', ')', '#', ...SPACES],
+      20,
+    )) {
+      expect(withoutStrings(text), JSON.stringify(text)).toBe(
+        text.replace(OLD.strings, ''),
+      );
+    }
+  });
+
+  it(`withoutComment on ${CASES} lines`, () => {
+    for (const text of strings(3, ['#', 'a', '"', '(', ...SPACES])) {
+      expect(withoutComment(text), JSON.stringify(text)).toBe(
+        text.replace(OLD.comment, ''),
+      );
+    }
+  });
+});
+
+// Each input is 1 MiB, the read cap. The replaced expressions took 25 seconds
+// on 5 KB of blank lines, and 5 to 12 seconds on 100 KB of the others. The
+// budget leaves room for a heavily loaded machine.
+const MIB = 1024 * 1024;
+const run = (text: string) => text.repeat(Math.ceil(MIB / text.length));
+
+describe('hostile input stays linear', () => {
+  it.each<[string, () => unknown]>([
+    ['a pre-commit config of blank lines', () => declaresRuffHook(run('\n'))],
+    ['a pre-commit config of spaces', () => declaresRuffHook(`${run(' ')}x`)],
+    [
+      'a pre-commit config of id: lines',
+      () => declaresRuffHook(run(' - id: ruffx\n')),
+    ],
+    [
+      'a nox decorator with an unclosed string',
+      () => noxSessions(`@nox.session("${run('\\"')}\n`),
+    ],
+    [
+      'a nox decorator with both quotes escaped',
+      () => noxSessions(`@nox.session(${run('\\"\\\'')}\n`),
+    ],
+    [
+      'a nox decorator of comments before a carriage return',
+      () => noxSessions(`@nox.session(${run('#')}\rx\n`),
+    ],
+  ])('%s', (_name, check) => {
+    const started = performance.now();
+    check();
+    expect(performance.now() - started).toBeLessThan(5_000);
+  });
+});
