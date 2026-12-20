@@ -261,10 +261,7 @@ async function evaluateLinter(
     // step can also have `id: ruff`.
     for (const rel of ['.pre-commit-config.yaml', '.pre-commit-config.yml']) {
       const content = await readRoot(repoPath, rel);
-      if (
-        content &&
-        /^\s*-?\s*id:\s*["']?ruff(?:-check)?["']?\s*(?:#.*)?$/m.test(content)
-      ) {
+      if (content && declaresRuffHook(content)) {
         return pass('Python linter runs in a task, hook, or CI');
       }
     }
@@ -408,4 +405,62 @@ function pushResults(
           },
     );
   }
+}
+
+const isSpace = (char: string | undefined): boolean =>
+  char !== undefined && /\s/.test(char);
+const isLineTerminator = (char: string | undefined): boolean =>
+  char !== undefined && /[\n\r\u2028\u2029]/.test(char);
+
+/**
+ * Whether a pre-commit config has an `id: ruff` or `id: ruff-check` hook, as
+ * `/^\s*-?\s*id:\s*["']?ruff(?:-check)?["']?\s*(?:#.*)?$/m` tests it, in
+ * linear time. In multiline mode the expression starts at every line and its
+ * `\s*` runs cross lines, so a file of blank lines took seconds per kilobyte.
+ * Here each `id:` is checked once: the text before it back to a line start
+ * must be white space with at most one `-`, and the text after it a quoted or
+ * bare `ruff` or `ruff-check`, then white space up to a comment, a line end,
+ * or the end of the file.
+ */
+export function declaresRuffHook(content: string): boolean {
+  for (
+    let at = content.indexOf('id:');
+    at !== -1;
+    at = content.indexOf('id:', at + 1)
+  ) {
+    if (startsLine(content, at) && endsAsRuff(content, at + 3)) return true;
+  }
+  return false;
+}
+
+// Whether `\s*-?\s*` can reach `at` from a line start.
+function startsLine(content: string, at: number): boolean {
+  const lineStartIn = (from: number, to: number): boolean => {
+    for (let p = from; p <= to; p++) {
+      if (p === 0 || isLineTerminator(content[p - 1])) return true;
+    }
+    return false;
+  };
+  let start = at;
+  while (isSpace(content[start - 1])) start--;
+  if (lineStartIn(start, at)) return true;
+  if (content[start - 1] !== '-') return false;
+  let before = start - 1;
+  while (isSpace(content[before - 1])) before--;
+  return lineStartIn(before, start - 1);
+}
+
+// Whether `\s*["']?ruff(?:-check)?["']?\s*(?:#.*)?$` matches at `from`.
+function endsAsRuff(content: string, from: number): boolean {
+  let i = from;
+  while (isSpace(content[i])) i++;
+  if (content[i] === '"' || content[i] === "'") i++;
+  if (!content.startsWith('ruff', i)) return false;
+  i += 4;
+  if (content.startsWith('-check', i)) i += 6;
+  if (content[i] === '"' || content[i] === "'") i++;
+  for (; isSpace(content[i]); i++) {
+    if (isLineTerminator(content[i])) return true;
+  }
+  return i === content.length || content[i] === '#';
 }

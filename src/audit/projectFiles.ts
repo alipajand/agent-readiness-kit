@@ -139,6 +139,60 @@ export function toxEnvironments(content: string): string[] {
   return unique(envs);
 }
 
+const LINE_TERMINATOR = /[\n\r\u2028\u2029]/;
+
+/**
+ * `line` without its quoted strings, as
+ * `line.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, '')` removes them,
+ * in linear time. The expression rescans the rest of the line from every
+ * escaped quote of an unclosed string (`"\"\"\"…`). A scan from a quote that
+ * finds no closing quote ends where every quote of that kind it passed would
+ * also end, so those quotes are not scanned again.
+ */
+export function withoutStrings(line: string): string {
+  const failsBefore: Record<string, number> = { '"': -1, "'": -1 };
+  let kept = '';
+  let from = 0;
+  for (let i = 0; i < line.length; i++) {
+    const quote = line[i];
+    if ((quote !== '"' && quote !== "'") || i < failsBefore[quote]) continue;
+    let j = i + 1;
+    let end = -1;
+    while (j < line.length) {
+      if (line[j] === quote) {
+        end = j + 1;
+        break;
+      }
+      if (line[j] === '\\') {
+        if (j + 1 >= line.length || LINE_TERMINATOR.test(line[j + 1])) break;
+        j += 2;
+      } else {
+        j++;
+      }
+    }
+    if (end === -1) {
+      failsBefore[quote] = j;
+      continue;
+    }
+    kept += line.slice(from, i);
+    from = end;
+    i = end - 1;
+  }
+  return kept + line.slice(from);
+}
+
+/**
+ * `line` without a `#` comment, as `line.replace(/#.*$/, '')` removes it: from
+ * the first `#` with no line terminator after it. The expression rescans the
+ * line from every `#` before a carriage return.
+ */
+export function withoutComment(line: string): string {
+  let last = line.length - 1;
+  while (last >= 0 && !LINE_TERMINATOR.test(line[last])) last--;
+  const hash = line.indexOf('#', last + 1);
+  return hash === -1 ? line : line.slice(0, hash);
+}
+
 /** Session names decorated with `@nox.session` in a noxfile. */
 export function noxSessions(content: string): string[] {
   const sessions: string[] = [];
@@ -147,9 +201,7 @@ export function noxSessions(content: string): string[] {
   // `@nox.session(\n    python=[...],\n)`.
   let depth = 0;
   const brackets = (line: string) => {
-    const code = line
-      .replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, '')
-      .replace(/#.*$/, '');
+    const code = withoutComment(withoutStrings(line));
     return (
       (code.match(/[([{]/g)?.length ?? 0) - (code.match(/[)\]}]/g)?.length ?? 0)
     );

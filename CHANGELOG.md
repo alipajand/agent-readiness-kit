@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Three patterns that could stall an audit on hostile repository files now run in linear time, with the same results.
+  - The `id: ruff` check of `.pre-commit-config.yaml` started at every line and let its white space cross lines. A 5 KB file of blank lines took 25 seconds to audit, a 10 KB one 279 seconds, and a file at the 1 MiB read cap would never finish.
+  - Two patterns in `noxfile.py` session parsing took about 2 seconds on a 40 KB line: the string-literal removal on an unclosed string of escaped quotes, and the comment removal on `#` characters before a carriage return.
+  - Each now audits a 1 MiB file in under 0.2 seconds. A seeded test compares each rewrite with the pattern it replaces on 20,000 random inputs.
+
 ## [1.2.0] - 2026-12-19
 
 ### Added
