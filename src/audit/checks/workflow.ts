@@ -113,101 +113,283 @@ export function commandFillsRole(
 /** Python type checkers that count when they are the command a segment runs. */
 const PYTHON_CHECKERS = new Set(['mypy', 'pyright', 'basedpyright']);
 
+/** JavaScript type checkers that count when they are the command a segment runs. */
+const TSC_CHECKERS = new Set(['tsc', 'vue-tsc']);
+
+const ENV_ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
+
+/** The last path segment of a command word: `node_modules/.bin/tsc` is `tsc`. */
+function tool(word: string): string {
+  return word.slice(word.lastIndexOf('/') + 1);
+}
+
 /**
- * The command a script segment runs, after environment assignments and
- * runner prefixes: `npx`, `bunx`, `pnpm exec`, `yarn`, `uv run`,
- * `poetry run`, `pipenv run`, `pdm run`, `hatch run`, and `python -m`. Flags
- * between a prefix and the command (`uv run --frozen mypy`) are skipped.
+ * The commands of a script body, each as its words with shell quoting
+ * removed: `tsc -p "tsconfig.check.json"` gives `tsc`, `-p`, and
+ * `tsconfig.check.json`. Commands are split at `&&`, `||`, `;`, `|`, `&`,
+ * parentheses, and line breaks outside quotes; `2>&1` and `&>` are
+ * redirections, not separators. Single quotes keep everything as written; a
+ * backslash escapes the next character outside quotes, and `"`, `\`, `$`, or
+ * a backtick inside double quotes. An unclosed quote runs to the end of the
+ * body. One pass over the body.
  */
-function commandWords(words: string[]): string[] {
-  let rest = words.filter((w) => w !== '');
-  for (;;) {
-    while (rest.length > 0 && /^[A-Za-z_][A-Za-z0-9_]*=/.test(rest[0])) {
-      rest = rest.slice(1);
-    }
-    const [first, second] = rest;
-    let drop = 0;
-    if (first === 'npx' || first === 'bunx' || first === 'yarn') drop = 1;
-    else if (first === 'pnpm' && second === 'exec') drop = 2;
-    else if (
-      ['uv', 'poetry', 'pipenv', 'pdm', 'hatch'].includes(first) &&
-      second === 'run'
-    ) {
-      drop = 2;
+function scriptCommands(body: string): string[][] {
+  const commands: string[][] = [];
+  let words: string[] = [];
+  let word = '';
+  // A word can be empty (`""`), so whether one is open is kept separately.
+  let open = false;
+  let quote = '';
+  const endWord = () => {
+    if (open) words.push(word);
+    word = '';
+    open = false;
+  };
+  const endCommand = () => {
+    endWord();
+    if (words.length > 0) commands.push(words);
+    words = [];
+  };
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if (quote === "'") {
+      if (ch === "'") quote = '';
+      else word += ch;
+    } else if (quote === '"') {
+      if (ch === '"') quote = '';
+      else if (ch === '\\' && '"\\$`'.includes(body[i + 1] ?? ' ')) {
+        word += body[++i];
+      } else word += ch;
+    } else if (ch === "'" || ch === '"') {
+      quote = ch;
+      open = true;
+    } else if (ch === '\\') {
+      const next = body[i + 1];
+      if (next === undefined) continue;
+      i++;
+      // A backslash before a line break joins the lines.
+      if (next === '\n') continue;
+      word += next;
+      open = true;
+    } else if (ch === ' ' || ch === '\t') {
+      endWord();
     } else if (
-      /^python(?:3(?:\.\d+)?)?$/.test(first ?? '') &&
-      second === '-m'
+      ch === '&' &&
+      (body[i - 1] === '>' || body[i - 1] === '<' || body[i + 1] === '>')
     ) {
-      drop = 2;
+      word += ch;
+      open = true;
+    } else if ('&|;()\n\r'.includes(ch)) {
+      endCommand();
+    } else {
+      word += ch;
+      open = true;
     }
-    if (drop === 0) return rest;
-    rest = rest.slice(drop);
-    while (rest.length > 0 && rest[0].startsWith('-')) rest = rest.slice(1);
+  }
+  endCommand();
+  return commands;
+}
+
+/** Options that take a value, so the value is not read as a command or script. */
+const VALUE_OPTIONS: Record<string, ReadonlySet<string>> = {
+  env: new Set(['-u', '--unset', '-C', '--chdir']),
+  // npx, bunx, pnpm dlx, npm exec, and bun x: the package to install first.
+  exec: new Set(['-p', '--package']),
+  node: new Set(['-r', '--require', '--import', '--loader']),
+  npm: new Set(['-w', '--workspace', '--prefix', '--script-shell']),
+  pnpm: new Set(['-F', '--filter', '--filter-prod', '-C', '--dir']),
+  yarn: new Set(['--cwd', '--from', '--include', '--exclude', '-j', '--jobs']),
+  bun: new Set(['-F', '--filter', '--cwd', '--shell']),
+};
+
+const NO_OPTIONS: ReadonlySet<string> = new Set();
+
+/** Index of the first word at or after `i` that is not an option or its value. */
+function skipOptions(
+  words: readonly string[],
+  i: number,
+  withValue: ReadonlySet<string> = NO_OPTIONS,
+): number {
+  while (i < words.length && words[i].startsWith('-')) {
+    i += withValue.has(words[i]) ? 2 : 1;
+  }
+  return i;
+}
+
+/**
+ * Index of the command word at or after `i`, past environment assignments
+ * and the `env` and `cross-env` wrappers, which run the rest of the words as
+ * given.
+ */
+function afterEnvironment(words: readonly string[], i: number): number {
+  for (;;) {
+    while (i < words.length && ENV_ASSIGNMENT.test(words[i])) i++;
+    if (words[i] === 'env') i = skipOptions(words, i + 1, VALUE_OPTIONS.env);
+    else if (words[i] === 'cross-env' || words[i] === 'cross-env-shell') i++;
+    else return i;
+  }
+}
+
+const PYTHON_RUNNERS = new Set(['uv', 'poetry', 'pipenv', 'pdm', 'hatch']);
+const PYTHON = /^python(?:3(?:\.\d+)?)?$/;
+
+/**
+ * The command a script segment runs and its arguments, past environment
+ * assignments, `env`, `cross-env`, and wrappers that run a program as given:
+ * `npx`, `bunx`, `pnpx`, `bun x`, `npm exec`, `pnpm exec`, `pnpm dlx`,
+ * `yarn exec`, `pnpm <bin>`, `yarn <bin>`, `node <file>`, `uv run`,
+ * `poetry run`, `pipenv run`, `pdm run`, `hatch run`, and `python -m`.
+ * Options between a wrapper and the command (`uv run --frozen mypy`) are
+ * skipped. Each word is passed over once.
+ */
+function commandWords(words: readonly string[]): string[] {
+  let i = 0;
+  for (;;) {
+    i = afterEnvironment(words, i);
+    const first = words[i];
+    const second = words[i + 1];
+    let next = -1;
+    if (first === 'npx' || first === 'bunx' || first === 'pnpx') {
+      next = skipOptions(words, i + 1, VALUE_OPTIONS.exec);
+    } else if (
+      (first === 'npm' && (second === 'exec' || second === 'x')) ||
+      (first === 'bun' && second === 'x')
+    ) {
+      next = skipOptions(words, i + 2, VALUE_OPTIONS.exec);
+    } else if (first === 'pnpm' || first === 'yarn') {
+      next = skipOptions(words, i + 1, VALUE_OPTIONS[first]);
+      if (words[next] === 'exec' || words[next] === 'dlx') {
+        next = skipOptions(words, next + 1, VALUE_OPTIONS.exec);
+      }
+    } else if (first === 'node') {
+      next = skipOptions(words, i + 1, VALUE_OPTIONS.node);
+    } else if (
+      (PYTHON_RUNNERS.has(first) && second === 'run') ||
+      (PYTHON.test(first ?? '') && second === '-m')
+    ) {
+      next = skipOptions(words, i + 2);
+    }
+    if (next < 0) return words.slice(i);
+    i = next;
   }
 }
 
 /**
  * True when an npm script body runs a type checker without emitting files:
  * `tsc` or `vue-tsc` with `--noEmit` (and not `--emitDeclarationOnly`),
- * `svelte-check`, or a Python checker run as the command (`mypy`, `pyright`,
- * `basedpyright`, `pyre check`, also through `uv run`, `poetry run`,
- * `python -m`, or `npx`). Each `&&`, `||`, `;`, or `|` segment is checked on
- * its own, so `tsc --emitDeclarationOnly && tsc --noEmit` counts,
- * `tsc -p . && eslint --noEmit` does not, and `pip install mypy` does not.
+ * `svelte-check`, or a Python checker (`mypy`, `pyright`, `basedpyright`,
+ * `pyre check`), each as the command a segment runs, directly or through a
+ * wrapper that runs it (see `commandWords`). Each `&&`, `||`, `;`, or `|`
+ * segment is checked on its own, so `tsc --emitDeclarationOnly && tsc
+ * --noEmit` counts, `tsc -p . && eslint --noEmit` does not, and neither do
+ * `pip install mypy` or `echo tsc --noEmit`.
  */
 export function runsTypecheck(
   body: string,
   isNoEmitProject?: (project: string) => boolean,
 ): boolean {
-  for (const segment of body.split(/&&|\|\||[;|]/)) {
-    const words = segment.trim().split(/\s+/);
-    const tool = (w: string) => w.split('/').pop() ?? w;
-    if (words.some((w) => tool(w) === 'svelte-check')) return true;
+  for (const words of scriptCommands(body)) {
     if (runsTypecheckScript(words)) return true;
     const command = commandWords(words);
     const name = command.length > 0 ? tool(command[0]) : '';
-    if (PYTHON_CHECKERS.has(name)) return true;
+    if (name === 'svelte-check' || PYTHON_CHECKERS.has(name)) return true;
     if (name === 'pyre' && command[1] === 'check') return true;
-    const at = words.findIndex(
-      (w) => tool(w) === 'tsc' || tool(w) === 'vue-tsc',
-    );
-    if (at < 0) continue;
-    const flags = words.map((w) => w.toLowerCase());
+    if (!TSC_CHECKERS.has(name)) continue;
+    const args = command.slice(1);
+    const flags = args.map((w) => w.toLowerCase());
     if (flags.some((f) => f.startsWith('--emitdeclarationonly'))) continue;
     if (flags.some((f) => f === '--noemit' || f.startsWith('--noemit=true'))) {
       return true;
     }
     // `tsc`, `tsc -b`, or `tsc -p tsconfig.check.json` emit nothing when that
     // tsconfig sets `compilerOptions.noEmit`, as Next.js's default does.
-    if (isNoEmitProject?.(tscProject(words.slice(at + 1)))) return true;
+    if (isNoEmitProject?.(tscProject(args))) return true;
   }
   return false;
 }
 
-/** Runners whose arguments name scripts or tasks to run. */
-const SCRIPT_RUNNERS = new Set([
-  'npm',
-  'pnpm',
-  'yarn',
-  'bun',
-  'npx',
-  'turbo',
-  'nx',
-  'lerna',
-]);
+/** The tsconfig of each `tsc` or `vue-tsc` command in a script body. */
+function tscProjects(body: string): string[] {
+  const projects: string[] = [];
+  for (const words of scriptCommands(body)) {
+    const command = commandWords(words);
+    if (command.length > 0 && TSC_CHECKERS.has(tool(command[0]))) {
+      projects.push(tscProject(command.slice(1)));
+    }
+  }
+  return projects;
+}
+
+const TYPECHECK_TASK = /^type-?check(?::[A-Za-z0-9_:.-]+)?$/;
+
+/** Package managers whose script name is the first argument after their options. */
+const PACKAGE_MANAGERS = new Set(['npm', 'pnpm', 'yarn', 'bun']);
+
+/** Task runners whose arguments before `--` are all task names. */
+const TASK_RUNNERS = new Set(['turbo', 'nx', 'lerna']);
+
+/**
+ * The script a package manager command runs: the first argument after `run`
+ * (or `run-script`), or for pnpm, yarn, and bun the first argument that is
+ * not one of their own commands (`pnpm -r typecheck`). Options and their
+ * values are skipped (`pnpm --filter web typecheck`), as are yarn's
+ * `workspace <name>`, `workspaces`, and `foreach`, and pnpm's `recursive`.
+ * Arguments after the script name or after `--` are passed to the script, so
+ * `npm run build -- typecheck` runs `build`.
+ */
+function selectedScript(
+  manager: string,
+  words: readonly string[],
+  start: number,
+): string | null {
+  const withValue = VALUE_OPTIONS[manager] ?? NO_OPTIONS;
+  let afterRun = false;
+  for (let i = start; i < words.length; i++) {
+    const word = words[i];
+    if (word === '--') return null;
+    if (word.startsWith('-')) {
+      if (withValue.has(word)) i++;
+      continue;
+    }
+    if (afterRun) return word;
+    if (word === 'run' || word === 'run-script') {
+      afterRun = true;
+    } else if (manager === 'npm') {
+      return null;
+    } else if (manager === 'yarn' && word === 'workspace') {
+      i++;
+    } else if (
+      !(manager === 'yarn' && (word === 'workspaces' || word === 'foreach')) &&
+      !(manager === 'pnpm' && word === 'recursive')
+    ) {
+      return word;
+    }
+  }
+  return null;
+}
 
 /**
  * True when a segment runs a script or task named `typecheck` or
  * `type-check` (`turbo run typecheck`, `pnpm -r typecheck`,
- * `npm run typecheck`, `yarn typecheck`, `nx run-many -t typecheck`).
+ * `npm run typecheck`, `yarn typecheck`, `nx run-many -t typecheck`), also
+ * through `npx` or `pnpm exec`. Only the script a package manager selects
+ * counts, not arguments passed on to it.
  */
-function runsTypecheckScript(words: string[]): boolean {
-  let i = 0;
-  while (i < words.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i])) i++;
-  if (!SCRIPT_RUNNERS.has(words[i] ?? '')) return false;
-  return words
-    .slice(i + 1)
-    .some((w) => /^type-?check(?::[A-Za-z0-9_:.-]+)?$/.test(w));
+function runsTypecheckScript(words: readonly string[]): boolean {
+  const at = afterEnvironment(words, 0);
+  const manager = words[at];
+  if (PACKAGE_MANAGERS.has(manager)) {
+    const script = selectedScript(manager, words, at + 1);
+    if (script !== null && TYPECHECK_TASK.test(script)) return true;
+  }
+  const command = commandWords(words);
+  if (command.length === 0 || !TASK_RUNNERS.has(tool(command[0]))) {
+    return false;
+  }
+  for (let i = 1; i < command.length && command[i] !== '--'; i++) {
+    if (TYPECHECK_TASK.test(command[i])) return true;
+  }
+  return false;
 }
 
 /**
@@ -254,13 +436,8 @@ async function noEmitProjects(
   for (const { source, bodies } of sources) {
     if (!bodies) continue;
     for (const body of Object.values(bodies)) {
-      for (const segment of body.split(/&&|\|\||[;|]/)) {
-        const words = segment.trim().split(/\s+/);
-        const at = words.findIndex((w) =>
-          ['tsc', 'vue-tsc'].includes(w.split('/').pop() ?? w),
-        );
-        if (at < 0) continue;
-        const rel = resolveProject(source, tscProject(words.slice(at + 1)));
+      for (const project of tscProjects(body)) {
+        const rel = resolveProject(source, project);
         if (rel) wanted.add(rel);
       }
     }
