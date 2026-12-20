@@ -398,36 +398,88 @@ export async function readRootJson<T>(
 
 /**
  * Parse JSON with comments and trailing commas (tsconfig.json style).
- * Returns null when the text does not parse.
+ * Returns null when the text does not parse, including when a block comment
+ * is not closed.
  */
 export function parseJsonc<T>(raw: string | null): T | null {
   if (raw === null) return null;
+  // TypeScript accepts a leading byte order mark; JSON.parse does not.
+  const code = withoutJsonComments(raw.replace(/^\uFEFF/, ''));
+  return code === null ? null : parseJson<T>(withoutTrailingCommas(code));
+}
+
+/**
+ * Index just past the string literal that opens at `start`, or the end of
+ * the text when it is not closed.
+ */
+function jsonStringEnd(text: string, start: number): number {
+  let i = start + 1;
+  while (i < text.length) {
+    if (text[i] === '\\') i += 2;
+    else if (text[i] === '"') return i + 1;
+    else i++;
+  }
+  return text.length;
+}
+
+/**
+ * JSONC text with each comment replaced by a space, as TypeScript reads
+ * tsconfig files: the tokens on either side stay apart, so `tr`, a block
+ * comment, and `ue` are not read as `true`. Null when a block comment is not
+ * closed. Strings are copied unchanged. Each character is visited once.
+ */
+function withoutJsonComments(raw: string): string | null {
   let out = '';
-  let inString = false;
-  for (let i = 0; i < raw.length; i++) {
-    const ch = raw[i];
-    if (inString) {
-      out += ch;
-      if (ch === '\\') {
-        out += raw[i + 1] ?? '';
-        i++;
-      } else if (ch === '"') {
-        inString = false;
-      }
-    } else if (ch === '"') {
-      inString = true;
-      out += ch;
-    } else if (ch === '/' && raw[i + 1] === '/') {
-      while (i < raw.length && raw[i] !== '\n') i++;
-      out += '\n';
-    } else if (ch === '/' && raw[i + 1] === '*') {
+  let from = 0;
+  let i = 0;
+  while (i < raw.length) {
+    if (raw[i] === '"') {
+      i = jsonStringEnd(raw, i);
+    } else if (raw[i] === '/' && raw[i + 1] === '/') {
+      out += `${raw.slice(from, i)} `;
+      i += 2;
+      while (i < raw.length && raw[i] !== '\n' && raw[i] !== '\r') i++;
+      from = i;
+    } else if (raw[i] === '/' && raw[i + 1] === '*') {
       const end = raw.indexOf('*/', i + 2);
-      i = end < 0 ? raw.length : end + 1;
+      if (end < 0) return null;
+      out += `${raw.slice(from, i)} `;
+      i = end + 2;
+      from = i;
     } else {
-      out += ch;
+      i++;
     }
   }
-  return parseJson<T>(out.replace(/,(\s*[}\]])/g, '$1'));
+  return out + raw.slice(from);
+}
+
+const JSON_SPACE = new Set([' ', '\t', '\n', '\r']);
+
+/**
+ * `code` without commas that come right before `}` or `]`, outside strings.
+ * The scan resumes after the white space it looked ahead over, so each
+ * character is visited once.
+ */
+function withoutTrailingCommas(code: string): string {
+  let out = '';
+  let from = 0;
+  let i = 0;
+  while (i < code.length) {
+    if (code[i] === '"') {
+      i = jsonStringEnd(code, i);
+    } else if (code[i] === ',') {
+      let j = i + 1;
+      while (j < code.length && JSON_SPACE.has(code[j])) j++;
+      if (code[j] === '}' || code[j] === ']') {
+        out += code.slice(from, i);
+        from = i + 1;
+      }
+      i = j;
+    } else {
+      i++;
+    }
+  }
+  return out + code.slice(from);
 }
 
 function parseJson<T>(raw: string | null): T | null {

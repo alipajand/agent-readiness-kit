@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { declaresRuffHook } from '../src/audit/checks/codeStyle.js';
+import { runsTypecheck } from '../src/audit/checks/workflow.js';
 import {
   noxSessions,
+  parseJsonc,
   withoutComment,
   withoutStrings,
 } from '../src/audit/projectFiles.js';
@@ -99,7 +101,9 @@ describe('linear rewrites match the expressions they replace', () => {
 
 // Each input is 1 MiB, the read cap. The replaced expressions took 25 seconds
 // on 5 KB of blank lines, and 5 to 12 seconds on 100 KB of the others. The
-// budget leaves room for a heavily loaded machine.
+// package.json script reader copied the rest of the word list for each
+// environment assignment or option it skipped: 80,000 of them took 12 seconds.
+// The budget leaves room for a heavily loaded machine.
 const MIB = 1024 * 1024;
 const run = (text: string) => text.repeat(Math.ceil(MIB / text.length));
 
@@ -122,6 +126,47 @@ describe('hostile input stays linear', () => {
     [
       'a nox decorator of comments before a carriage return',
       () => noxSessions(`@nox.session(${run('#')}\rx\n`),
+    ],
+    ['a tsconfig of unclosed block comments', () => parseJsonc(run('/*'))],
+    ['a tsconfig of escaped quotes', () => parseJsonc(`"${run('\\"')}`)],
+    [
+      'a tsconfig of commas and blank space',
+      () => parseJsonc(`[${run(',   \n')}`),
+    ],
+    ['a script of environment assignments', () => runsTypecheck(run('A=1 '))],
+    ['a script of runner flags', () => runsTypecheck(`npx ${run('-y ')}`)],
+    [
+      'a script of runner options with values',
+      () => runsTypecheck(`npm run ${run('-w x ')}`),
+    ],
+    ['a script of unclosed quotes', () => runsTypecheck(run(`"'\\`))],
+    [
+      'a script of nested wrappers',
+      () => runsTypecheck(run('npx pnpm exec env cross-env A=1 node ')),
+    ],
+    [
+      'a script of yarn workspace selectors',
+      () => runsTypecheck(`yarn ${run('workspaces foreach --from x ')}`),
+    ],
+    ['a script of separators', () => runsTypecheck(run('tsc&&|;()'))],
+    [
+      'a script of shell prefixes and keywords',
+      () => runsTypecheck(run('time -p nice -n 1 if then ! { dotenv -e x -- ')),
+    ],
+    ['a script of redirections', () => runsTypecheck(run('> x 2>/dev/null '))],
+    ['a script of comments', () => runsTypecheck(run('# x\n'))],
+    [
+      'a script of package manager options',
+      () => runsTypecheck(`npm ${run('--loglevel x -- ')}`),
+    ],
+    [
+      'a script of package manager wrappers',
+      () =>
+        runsTypecheck(
+          run(
+            'npm --prefix x exec -w x -- yarn workspace x run bun run --bun ',
+          ),
+        ),
     ],
   ])('%s', (_name, check) => {
     const started = performance.now();

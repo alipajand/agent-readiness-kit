@@ -13,6 +13,7 @@ import {
   justfileRecipes,
   makefileTargets,
   noxSessions,
+  parseJsonc,
   pyprojectTasks,
   readTaskSources,
   taskfileTasks,
@@ -313,6 +314,42 @@ describe('task runner parsers', () => {
     expect(tables.get('tool.uv.index')).toEqual(['name']);
     expect(hasTomlTable(tables, 'tool.poe.tasks')).toBe(true);
     expect(pyprojectTasks(tables)).toEqual(['test']);
+  });
+});
+
+describe('parseJsonc (#73)', () => {
+  it('reads comments and trailing commas', () => {
+    expect(
+      parseJsonc(
+        '{\n  // line\n  "a": /* block */ true,\n  "b": [1, 2,],\n}\n',
+      ),
+    ).toEqual({ a: true, b: [1, 2] });
+  });
+
+  it('does not join the tokens on either side of a block comment', () => {
+    expect(parseJsonc('{"compilerOptions":{"noEmit":tr/* x */ue}}')).toBe(null);
+    expect(parseJsonc('{"a":1/**/2}')).toBe(null);
+  });
+
+  it('rejects an unclosed block comment', () => {
+    expect(parseJsonc('{"a": true} /* never closed')).toBe(null);
+    expect(parseJsonc('{"a": true} /*/')).toBe(null);
+  });
+
+  it('keeps comment and comma characters inside strings', () => {
+    expect(
+      parseJsonc('{"a": "/* not a comment */", "b": "// nor this", "c": ",]"}'),
+    ).toEqual({ a: '/* not a comment */', b: '// nor this', c: ',]' });
+    expect(parseJsonc('{"a": "x\\" , }"}')).toEqual({ a: 'x" , }' });
+  });
+
+  it('reads a file that starts with a byte order mark', () => {
+    expect(parseJsonc('﻿{"a": true}')).toEqual({ a: true });
+  });
+
+  it('removes a trailing comma followed by a comment', () => {
+    expect(parseJsonc('{"a": 1, /* last */ }')).toEqual({ a: 1 });
+    expect(parseJsonc('[1, // last\n]')).toEqual([1]);
   });
 });
 

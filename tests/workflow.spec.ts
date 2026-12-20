@@ -284,6 +284,189 @@ describe('checkWorkflow', () => {
     }
   });
 
+  it('does not join tokens across a tsconfig block comment (#73)', async () => {
+    await writePackageJson(repoPath, { types: 'tsc' });
+    await writeFile(
+      path.join(repoPath, 'tsconfig.json'),
+      '{"compilerOptions":{"noEmit":tr/* x */ue}}',
+    );
+    expect(await missingTypecheck()).toBe(true);
+    await writeFile(
+      path.join(repoPath, 'tsconfig.json'),
+      '{"compilerOptions":{"noEmit":true}} /* unclosed',
+    );
+    expect(await missingTypecheck()).toBe(true);
+  });
+
+  it('strips shell quotes from the tsconfig a tsc script names (#73)', async () => {
+    await writeFile(
+      path.join(repoPath, 'tsconfig.json'),
+      '{ "compilerOptions": {} }',
+    );
+    await writeFile(path.join(repoPath, 'tsconfig.check.json'), NEXT_TSCONFIG);
+    for (const body of [
+      'tsc -p "tsconfig.check.json"',
+      "tsc -p 'tsconfig.check.json'",
+      'tsc --project="tsconfig.check.json"',
+    ]) {
+      await writePackageJson(repoPath, { 'tsc:check': body });
+      expect((await checkWorkflow(repoPath)).score, body).toBe(3);
+    }
+  });
+
+  it('requires the type checker to be the command a script runs (#73)', async () => {
+    for (const body of [
+      'echo tsc --noEmit',
+      'echo svelte-check is not installed',
+      'echo vue-tsc --noEmit && exit 1',
+      'node scripts/check.js tsc --noEmit',
+    ]) {
+      await writePackageJson(repoPath, { verify: body });
+      expect(await missingTypecheck(), body).toBe(true);
+    }
+    for (const body of [
+      'npx tsc --noEmit',
+      'pnpm exec tsc --noEmit',
+      'pnpm tsc --noEmit',
+      'yarn tsc --noEmit',
+      'bunx tsc --noEmit',
+      'bun x vue-tsc --noEmit',
+      'npm exec -- tsc --noEmit',
+      'npx -p typescript tsc --noEmit',
+      'env NODE_OPTIONS=--max-old-space-size=4096 tsc --noEmit',
+      'cross-env NODE_ENV=test tsc --noEmit',
+      'node --max-old-space-size=4096 node_modules/typescript/bin/tsc --noEmit',
+      './node_modules/.bin/tsc --noEmit',
+      'eslint . && tsc --noEmit',
+      'prettier --check . ; vue-tsc --noEmit',
+      '(cd web && tsc --noEmit)',
+      'pnpm svelte-check',
+      'svelte-kit sync && svelte-check --tsconfig "./tsconfig.json"',
+    ]) {
+      await writePackageJson(repoPath, { verify: body });
+      expect((await checkWorkflow(repoPath)).score, body).toBe(3);
+    }
+  });
+
+  it('matches the script a runner selects, not forwarded arguments (#73)', async () => {
+    for (const body of [
+      'npm run build -- typecheck',
+      'npm run build typecheck',
+      'pnpm run build -- typecheck',
+      'pnpm build typecheck',
+      'yarn build -- typecheck',
+      'yarn run build typecheck',
+      'bun run build -- typecheck',
+      'turbo run build -- typecheck',
+      'echo npm run typecheck',
+    ]) {
+      await writePackageJson(repoPath, { verify: body });
+      expect(await missingTypecheck(), body).toBe(true);
+    }
+    for (const body of [
+      'npm run typecheck -- --pretty',
+      'npm run -w packages/web typecheck',
+      'npm --workspace=web run typecheck',
+      'npm run typecheck --workspaces --if-present',
+      'pnpm --filter web typecheck',
+      'pnpm -F "./packages/**" run typecheck',
+      'pnpm -r --parallel type-check',
+      'pnpm recursive run typecheck',
+      'yarn workspace web typecheck',
+      'yarn workspaces foreach -A run typecheck',
+      'yarn workspaces run typecheck',
+      'bun run --filter "*" typecheck',
+      'bun typecheck',
+      'npx turbo run typecheck',
+      'pnpm turbo typecheck',
+      'turbo typecheck lint',
+      'lerna run typecheck',
+      'NODE_ENV=ci npm run typecheck',
+    ]) {
+      await writePackageJson(repoPath, { verify: body });
+      expect((await checkWorkflow(repoPath)).score, body).toBe(3);
+    }
+  });
+
+  it('counts package manager forms that run the checker binary (#73)', async () => {
+    for (const body of [
+      'yarn run tsc --noEmit',
+      'yarn run -T tsc --noEmit',
+      'yarn run vue-tsc --noEmit',
+      'yarn workspace web tsc --noEmit',
+      'yarn workspace web run tsc --noEmit',
+      'yarn workspace web exec tsc --noEmit',
+      'yarn workspaces foreach -A exec tsc --noEmit',
+      'yarn workspaces foreach -A run tsc --noEmit',
+      'bun run tsc --noEmit',
+      'bun run --bun tsc --noEmit',
+      'bun run --filter web tsc --noEmit',
+      'bun --bun tsc --noEmit',
+      'bun tsc --noEmit',
+      'npm exec -w web tsc --noEmit',
+      'npm exec -w web -- tsc --noEmit',
+      'npm exec --workspace web -- tsc --noEmit',
+      'npm --prefix web exec -- tsc --noEmit',
+      'npm --offline exec -- tsc --noEmit',
+      'pnpm --filter web exec tsc --noEmit',
+      'npm exec -- npm run -w web typecheck',
+      'pnpm exec pnpm --filter web typecheck',
+    ]) {
+      await writePackageJson(repoPath, { verify: body });
+      expect((await checkWorkflow(repoPath)).score, body).toBe(3);
+    }
+  });
+
+  it('reads package manager options and a leading -- before the script name (#73)', async () => {
+    for (const body of [
+      'npm run -- typecheck',
+      'npm run -w web -- typecheck',
+      'npm --loglevel silent run typecheck',
+      'pnpm -r --workspace-concurrency 1 typecheck',
+      'pnpm -r --reporter append-only typecheck',
+    ]) {
+      await writePackageJson(repoPath, { verify: body });
+      expect((await checkWorkflow(repoPath)).score, body).toBe(3);
+    }
+    for (const body of ['npm run build -- -- typecheck', 'npm typecheck']) {
+      await writePackageJson(repoPath, { verify: body });
+      expect(await missingTypecheck(), body).toBe(true);
+    }
+  });
+
+  it('looks through shell prefixes, keywords, and redirections (#73)', async () => {
+    for (const body of [
+      'time tsc --noEmit',
+      'time -p tsc --noEmit',
+      'nice tsc --noEmit',
+      'nice -n 10 tsc --noEmit',
+      'exec tsc --noEmit',
+      'command tsc --noEmit',
+      '! tsc --noEmit',
+      'dotenv -- tsc --noEmit',
+      'dotenv -e .env.test -- tsc --noEmit',
+      'if true; then tsc --noEmit; fi',
+      '{ tsc --noEmit; }',
+      '2>/dev/null tsc --noEmit',
+      '> log.txt tsc --noEmit',
+      'tsc --noEmit # check types',
+    ]) {
+      await writePackageJson(repoPath, { verify: body });
+      expect((await checkWorkflow(repoPath)).score, body).toBe(3);
+    }
+    for (const body of [
+      'command -v tsc',
+      'echo skipped # (svelte-check)',
+      'echo hi # ; tsc --noEmit',
+      'echo "# not a comment" && echo tsc --noEmit',
+    ]) {
+      await writePackageJson(repoPath, { verify: body });
+      expect(await missingTypecheck(), body).toBe(true);
+    }
+    await writePackageJson(repoPath, { verify: 'echo a#b && tsc --noEmit' });
+    expect((await checkWorkflow(repoPath)).score).toBe(3);
+  });
+
   it('keeps exact names for other package.json roles', async () => {
     await writePackageJson(repoPath, {
       start: 'node .',
