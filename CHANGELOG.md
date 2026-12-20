@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-19
+
 ### Security
 
 - Three patterns that could stall an audit on hostile repository files now run in linear time, with the same results.

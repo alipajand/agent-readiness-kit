@@ -1,6 +1,6 @@
 {
   "name": "@alipajand/agent-readiness-kit",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Audit whether a software repository is ready for AI coding agents",
   "packageManager": "pnpm@11.22.0",
   "type": "module",
